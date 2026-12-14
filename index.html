@@ -7,7 +7,7 @@
 <meta name="description" content="Prix de l'électricité day-ahead en Belgique, au quart d'heure : prix actuel, prix négatifs, écarts journaliers et impact sur votre facture.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="preconnect" href="https://energy-market-proxy.benjamin-hers.workers.dev" crossorigin>
+<link rel="preconnect" href="https://energy-market-proxy.hersben.workers.dev" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
   :root{
@@ -560,7 +560,7 @@
   // Toutes les requêtes passent par le Worker Cloudflare (voir cloudflare-worker-proxy.js) :
   // l'API energy-charts.info n'autorise pas les appels directs depuis un navigateur (CORS)
   // et limite le nombre de requêtes (429).
-  const API = 'https://energy-market-proxy.benjamin-hers.workers.dev';
+  const API = 'https://energy-market-proxy.hersben.workers.dev';
   const TZ = 'Europe/Brussels';
   const NS = 'http://www.w3.org/2000/svg';
   const $ = id => document.getElementById(id);
