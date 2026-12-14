@@ -3,9 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Energy Market Monitor — Belgique</title>
+<title>Energy Market Monitor | Belgique</title>
+<meta name="description" content="Prix de l'électricité day-ahead en Belgique, au quart d'heure : prix actuel, prix négatifs, écarts journaliers et impact sur votre facture.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://energy-market-proxy.benjamin-hers.workers.dev" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
   :root{
@@ -13,13 +15,14 @@
     --panel:#FFFFFF;
     --panel-2:#F1F5F2;
     --line:#E1E8E3;
+    --line-strong:#B9C6BC;
     --text:#16241C;
     --muted:#6E7B73;
     --amber:#E8871E;
-    --amber-dim:#C97A1A;
+    --amber-ink:#241200;
     --green:#1F8A4C;
-    --green-dim:#16653A;
     --red:#D64545;
+    --band:#D7E3DA;
     --radius:14px;
   }
   *{box-sizing:border-box;}
@@ -31,58 +34,24 @@
     -webkit-font-smoothing:antialiased;
   }
   .wrap{max-width:1180px;margin:0 auto;padding:40px 24px 80px;}
+  button{font:inherit;}
+  button:focus-visible, select:focus-visible, input:focus-visible{outline:2px solid var(--amber);outline-offset:2px;}
 
   /* ---------- header ---------- */
-  .brand-bar{
-    padding:20px 0 4px;
-  }
+  .brand-bar{padding:20px 0 4px;}
   header{
-    display:flex;
-    justify-content:space-between;
-    align-items:flex-end;
-    flex-wrap:wrap;
-    gap:20px;
-    border-bottom:1px solid var(--line);
-    padding-bottom:24px;
-    margin-bottom:32px;
+    display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:20px;
+    border-bottom:1px solid var(--line);padding-bottom:24px;margin-bottom:32px;
   }
-  .eyebrow{
-    font-family:'Inter', sans-serif;
-    font-size:11px;
-    letter-spacing:.14em;
-    text-transform:uppercase;
-    color:var(--amber);
-    margin:0 0 10px;
-  }
+  .eyebrow{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--amber);margin:0 0 10px;}
   h1{
-    font-family:'Poppins', sans-serif;
-    font-weight:700;
-    font-size:clamp(28px,4vw,40px);
-    line-height:1.05;
-    margin:0 0 8px;
-    letter-spacing:-.01em;
+    font-family:'Poppins', sans-serif;font-weight:700;font-size:clamp(28px,4vw,40px);
+    line-height:1.05;margin:0 0 8px;letter-spacing:-.01em;
   }
-  header p{
-    color:var(--muted);
-    margin:0;
-    max-width:520px;
-    font-size:14.5px;
-    line-height:1.5;
-  }
-  .status{
-    font-family:'Inter', sans-serif;
-    font-size:12px;
-    color:var(--muted);
-    text-align:right;
-    display:flex;
-    flex-direction:column;
-    gap:6px;
-    align-items:flex-end;
-  }
+  header p{color:var(--muted);margin:0;max-width:520px;font-size:14.5px;line-height:1.5;}
+  .status{font-size:12px;color:var(--muted);text-align:right;display:flex;flex-direction:column;gap:6px;align-items:flex-end;}
   .live-dot{
-    display:inline-block;width:7px;height:7px;border-radius:50%;
-    background:var(--green);margin-right:7px;
-    box-shadow:0 0 0 0 rgba(31,138,76,.6);
+    display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--green);margin-right:7px;
     animation:pulse 2s infinite;
   }
   @keyframes pulse{
@@ -92,490 +61,185 @@
   }
 
   /* ---------- period selector ---------- */
-  .controls{
-    display:flex;
-    gap:8px;
-    margin-bottom:28px;
-    flex-wrap:wrap;
-  }
+  .controls{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;align-items:center;}
   .period-btn{
-    font-family:'Inter', sans-serif;
-    font-size:12.5px;
-    background:var(--panel);
-    border:1px solid var(--line);
-    color:var(--muted);
-    padding:8px 16px;
-    border-radius:100px;
-    cursor:pointer;
-    transition:.15s;
+    font-size:12.5px;background:var(--panel);border:1px solid var(--line);color:var(--muted);
+    padding:8px 16px;border-radius:100px;cursor:pointer;transition:.15s;
   }
-  .period-btn:hover{color:var(--text);border-color:#B9C6BC;}
-  .period-btn.active{
-    background:var(--amber);
-    border-color:var(--amber);
-    color:#241200;
-    font-weight:500;
-  }
+  .period-btn:hover{color:var(--text);border-color:var(--line-strong);}
+  .period-btn[aria-pressed="true"]{background:var(--amber);border-color:var(--amber);color:var(--amber-ink);font-weight:500;}
   .custom-range{
-    display:flex;
-    align-items:center;
-    gap:8px;
-    background:var(--panel);
-    border:1px solid var(--line);
-    border-radius:100px;
-    padding:6px 8px 6px 16px;
-    margin-left:4px;
+    display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);
+    border-radius:100px;padding:5px 6px 5px 14px;
   }
+  .custom-range.active{border-color:var(--amber);}
   .custom-range input[type="date"]{
-    font-family:'Inter', sans-serif;
-    font-size:12px;
-    background:transparent;
-    border:none;
-    color:var(--text);
-    color-scheme:dark;
-    cursor:pointer;
+    font-family:'Inter', sans-serif;font-size:12.5px;background:transparent;border:none;
+    color:var(--text);color-scheme:light;cursor:pointer;
   }
   .custom-range span{color:var(--muted);font-size:12px;}
   .custom-range button{
-    font-family:'Inter', sans-serif;
-    font-size:12px;
-    background:var(--amber);
-    color:#241200;
-    border:none;
-    padding:6px 14px;
-    border-radius:100px;
-    cursor:pointer;
-    font-weight:500;
+    font-size:12px;background:var(--amber);color:var(--amber-ink);border:none;
+    padding:7px 14px;border-radius:100px;cursor:pointer;font-weight:500;
   }
-  .custom-range button:hover{opacity:0.9;}
+  .custom-range button:hover{opacity:.9;}
+  .range-msg{font-size:12px;color:#8A2A1C;min-height:18px;margin:0 0 14px 4px;}
 
   /* ---------- hero ---------- */
   .hero{
     background:linear-gradient(180deg, var(--panel) 0%, var(--panel-2) 100%);
-    border:1px solid var(--line);
-    border-radius:var(--radius);
+    border:1px solid var(--line);border-radius:var(--radius);
     box-shadow:0 1px 2px rgba(20,40,30,.04), 0 12px 32px rgba(20,40,30,.06);
-    padding:28px 28px 8px;
-    margin-bottom:24px;
-    position:relative;
-    overflow:hidden;
+    padding:28px 28px 8px;margin-bottom:24px;position:relative;
   }
-  .hero-top{
-    display:flex;
-    justify-content:space-between;
-    align-items:flex-start;
-    flex-wrap:wrap;
-    gap:20px;
-    margin-bottom:6px;
+  .hero-top{display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:20px;margin-bottom:6px;}
+  .hero-label{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:6px;}
+  .hero-value{font-family:'Poppins', sans-serif;font-size:clamp(40px,6vw,64px);font-weight:700;line-height:1;letter-spacing:-.02em;}
+  .hero-value span{font-size:.35em;color:var(--muted);font-weight:500;margin-left:6px;}
+  .hero-value.neg{color:var(--red);}
+  .hero-mini-stats{display:flex;gap:28px;flex-wrap:wrap;}
+  .mini-stat .num{font-family:'Poppins', sans-serif;font-size:20px;font-weight:600;}
+  .mini-stat .lbl{font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;}
+  .hero-toggle{display:flex;gap:4px;background:var(--panel-2);border:1px solid var(--line);border-radius:8px;padding:3px;}
+  .hero-toggle button{
+    font-size:11.5px;background:transparent;border:none;color:var(--muted);
+    padding:6px 12px;border-radius:6px;cursor:pointer;
   }
-  .hero-label{
-    font-family:'Inter', sans-serif;
-    font-size:11px;
-    letter-spacing:.1em;
-    text-transform:uppercase;
-    color:var(--muted);
-    margin-bottom:6px;
-  }
-  .hero-value{
-    font-family:'Poppins', sans-serif;
-    font-size:clamp(40px,6vw,64px);
-    font-weight:700;
-    line-height:1;
-    letter-spacing:-.02em;
-  }
-  .hero-value span{
-    font-size:.35em;
-    color:var(--muted);
-    font-weight:500;
-    margin-left:6px;
-  }
-  .hero-mini-stats{
-    display:flex;
-    gap:28px;
-    flex-wrap:wrap;
-  }
-  .mini-stat .num{
-    font-family:'Poppins', sans-serif;
-    font-size:20px;
-    font-weight:600;
-  }
-  .mini-stat .lbl{
-    font-family:'Inter', sans-serif;
-    font-size:10.5px;
-    color:var(--muted);
-    text-transform:uppercase;
-    letter-spacing:.08em;
-  }
-  #heroChart{width:100%;height:190px;display:block;margin-top:12px;}
+  .hero-toggle button[aria-pressed="true"]{background:var(--amber);color:var(--amber-ink);font-weight:500;}
+  .hero-footnote{font-size:11px;color:var(--muted);padding:10px 0 16px;}
+
+  /* ---------- charts ---------- */
   .chart-wrap{position:relative;}
+  .chart-wrap svg{display:block;width:100%;touch-action:pan-y;user-select:none;-webkit-user-select:none;}
+  #heroChart{height:200px;margin-top:12px;}
+  #trendChart,#monthChart,#rollingChart{height:230px;}
+  #histChart{height:190px;}
+  .history-chart-box svg{height:180px;}
   .chart-tooltip{
-    position:absolute;
-    pointer-events:none;
-    background:#1B2B22;
-    border:1px solid var(--line);
-    border-radius:6px;
-    padding:7px 10px;
-    white-space:nowrap;
-    transform:translate(-50%,-118%);
-    opacity:0;
-    transition:opacity .1s;
-    z-index:5;
+    position:absolute;left:0;top:0;pointer-events:none;
+    background:var(--panel);border:1px solid var(--line);border-radius:8px;
+    box-shadow:0 6px 20px rgba(20,40,30,.14);
+    padding:8px 11px;white-space:nowrap;opacity:0;transition:opacity .1s;z-index:5;
   }
   .chart-tooltip.visible{opacity:1;}
-  .chart-tooltip .t-time{
-    font-family:'Inter', sans-serif;
-    font-size:10.5px;
-    color:var(--muted);
-    margin-bottom:2px;
-  }
-  .chart-tooltip .t-price{
-    font-family:'Poppins', sans-serif;
-    font-weight:600;
-    font-size:14px;
-    color:var(--text);
-  }
-  .axis-label{
-    font-family:'Inter', sans-serif;
-    font-size:10px;
-    fill:var(--muted);
-  }
-  .hero-toggle{
-    display:flex;
-    gap:4px;
-    background:var(--panel-2);
-    border:1px solid var(--line);
-    border-radius:8px;
-    padding:3px;
-  }
-  .hero-toggle button{
-    font-family:'Inter', sans-serif;
-    font-size:11.5px;
-    background:transparent;
-    border:none;
-    color:var(--muted);
-    padding:6px 12px;
-    border-radius:6px;
-    cursor:pointer;
-  }
-  .hero-toggle button.active{
-    background:var(--amber);
-    color:#241200;
-    font-weight:500;
-  }
-  .hero-footnote{
-    font-family:'Inter', sans-serif;
-    font-size:11px;
-    color:var(--muted);
-    padding:10px 0 16px;
-  }
+  .chart-tooltip .t-time{font-size:11px;color:var(--muted);margin-bottom:2px;}
+  .chart-tooltip .t-price{font-family:'Poppins', sans-serif;font-weight:600;font-size:14px;color:var(--text);}
+  .chart-tooltip .t-sub{font-size:11px;color:var(--text);margin-top:2px;}
+  .axis-label{font-family:'Inter', sans-serif;font-size:10.5px;fill:var(--muted);}
 
   /* ---------- KPI grid ---------- */
   .kpi-grid{
-    display:grid;
-    grid-template-columns:repeat(5,1fr);
-    gap:1px;
-    background:var(--line);
-    border:1px solid var(--line);
-    border-radius:var(--radius);
-    overflow:hidden;
-    margin-bottom:24px;
+    display:grid;grid-template-columns:repeat(5,1fr);gap:1px;background:var(--line);
+    border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;margin-bottom:24px;
   }
-  .kpi{
-    background:var(--panel);
-    padding:20px 18px;
-    min-height:118px;
-    display:flex;
-    flex-direction:column;
-    justify-content:space-between;
-  }
-  .kpi .lbl{
-    font-family:'Inter', sans-serif;
-    font-size:10.5px;
-    text-transform:uppercase;
-    letter-spacing:.06em;
-    color:var(--muted);
-    line-height:1.4;
-  }
-  .kpi .val{
-    font-family:'Poppins', sans-serif;
-    font-size:26px;
-    font-weight:600;
-    margin-top:10px;
-  }
-  .kpi .val small{
-    font-size:13px;
-    color:var(--muted);
-    font-weight:500;
-    margin-left:3px;
-  }
+  .kpi{background:var(--panel);padding:20px 18px;min-height:118px;display:flex;flex-direction:column;justify-content:space-between;}
+  .kpi .lbl{font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);line-height:1.4;}
+  .kpi .val{font-family:'Poppins', sans-serif;font-size:26px;font-weight:600;margin-top:10px;}
+  .kpi .val small{font-size:13px;color:var(--muted);font-weight:500;margin-left:3px;}
   .kpi.accent-green .val{color:var(--green);}
   .kpi.accent-amber .val{color:var(--amber);}
   .kpi.accent-red .val{color:var(--red);}
+  .is-loading .val, .is-loading .num, .is-loading .hero-value{opacity:.35;transition:opacity .2s;}
 
-  /* ---------- chart panel ---------- */
+  /* ---------- panels ---------- */
   .panel{
-    background:var(--panel);
-    border:1px solid var(--line);
-    border-radius:var(--radius);
+    background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
     box-shadow:0 1px 2px rgba(20,40,30,.04), 0 8px 24px rgba(20,40,30,.05);
-    padding:24px;
-    margin-bottom:24px;
+    padding:24px;margin-bottom:24px;
   }
-  .panel-head{
-    display:flex;
-    justify-content:space-between;
-    align-items:baseline;
-    margin-bottom:18px;
-    flex-wrap:wrap;
-    gap:10px;
-  }
-  .panel-head h2{
-    font-family:'Poppins', sans-serif;
-    font-size:17px;
-    font-weight:600;
-    margin:0;
-  }
-  .panel-head .sub{
-    font-family:'Inter', sans-serif;
-    font-size:11.5px;
-    color:var(--muted);
-  }
-  #trendChart{width:100%;height:220px;display:block;}
-  .legend{
-    display:flex;
-    gap:18px;
-    font-family:'Inter', sans-serif;
-    font-size:11px;
-    color:var(--muted);
-    margin-top:10px;
-  }
+  .panel-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:18px;flex-wrap:wrap;gap:10px;}
+  .panel-head h2{font-family:'Poppins', sans-serif;font-size:17px;font-weight:600;margin:0;}
+  .panel-head .sub, .sub{font-size:11.5px;color:var(--muted);}
+  .legend{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:11px;color:var(--muted);margin-top:10px;}
   .legend span{display:inline-flex;align-items:center;gap:6px;}
   .swatch{width:10px;height:10px;border-radius:2px;display:inline-block;}
+  .loading{color:var(--muted);font-size:12px;padding:40px 0;text-align:center;}
 
-  /* ---------- explainer / four numbers ---------- */
-  .explainer{
-    display:grid;
-    grid-template-columns:1fr 1fr;
-    gap:24px;
-  }
-  .explainer .col p{
-    color:var(--muted);
-    font-size:14px;
-    line-height:1.65;
-    margin:0 0 14px;
-  }
+  .explainer{display:grid;grid-template-columns:1fr 1fr;gap:24px;}
+  .explainer .col p{color:var(--muted);font-size:14px;line-height:1.65;margin:0 0 14px;}
   .explainer .col p b{color:var(--text);font-weight:600;}
 
   /* ---------- simulateur ---------- */
-  .sim-grid{
-    display:grid;
-    grid-template-columns:repeat(4,1fr);
-    gap:16px;
-    margin-bottom:20px;
-  }
-  .sim-field label{
-    display:block;
-    font-family:'Inter', sans-serif;
-    font-size:10.5px;
-    text-transform:uppercase;
-    letter-spacing:.05em;
-    color:var(--muted);
-    margin-bottom:8px;
-  }
+  .sim-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:20px;align-items:end;}
+  .sim-field label{display:block;font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin-bottom:8px;line-height:1.4;}
   .sim-field input[type="number"]{
-    width:100%;
-    background:var(--panel-2);
-    border:1px solid var(--line);
-    border-radius:8px;
-    padding:10px 12px;
-    color:var(--text);
-    font-family:'Poppins', sans-serif;
-    font-size:16px;
+    width:100%;background:var(--panel-2);border:1px solid var(--line);border-radius:8px;
+    padding:10px 12px;color:var(--text);font-family:'Poppins', sans-serif;font-size:16px;
   }
-  .sim-field input[type="number"]:focus{outline:1px solid var(--amber);}
   .toggle-row{display:flex;gap:6px;}
   .toggle-btn{
-    flex:1;
-    font-family:'Inter', sans-serif;
-    font-size:12.5px;
-    background:var(--panel-2);
-    border:1px solid var(--line);
-    color:var(--muted);
-    padding:10px 12px;
-    border-radius:8px;
-    cursor:pointer;
+    flex:1;font-size:12.5px;background:var(--panel-2);border:1px solid var(--line);color:var(--muted);
+    padding:10px 12px;border-radius:8px;cursor:pointer;
   }
-  .toggle-btn.active{
-    background:var(--amber);
-    border-color:var(--amber);
-    color:#241200;
-    font-weight:500;
-  }
+  .toggle-btn[aria-pressed="true"]{background:var(--amber);border-color:var(--amber);color:var(--amber-ink);font-weight:500;}
   .sim-calc-btn{
-    font-family:'Inter', sans-serif;
-    font-size:13px;
-    font-weight:500;
-    background:var(--amber);
-    color:#241200;
-    border:none;
-    padding:12px 24px;
-    border-radius:100px;
-    cursor:pointer;
+    font-size:13px;font-weight:500;background:var(--amber);color:var(--amber-ink);border:none;
+    padding:12px 24px;border-radius:100px;cursor:pointer;
   }
-  .sim-calc-btn:hover{opacity:0.9;}
-  /* ---------- verrouillage générique (simulateur + analyse historique) ---------- */
+  .sim-calc-btn:hover{opacity:.9;}
+  .sim-calc-btn[disabled]{opacity:.5;cursor:wait;}
+
+  /* ---------- verrouillage (simulateur + analyse historique) ---------- */
   .gate-wrap{position:relative;margin-top:22px;}
-  .gated-content{
-    filter:blur(7px);
-    user-select:none;
-    pointer-events:none;
+  .gated-content{filter:blur(7px);user-select:none;pointer-events:none;}
+  .gate-wrap .gated-content#simResults{
+    display:flex;flex-direction:column;gap:1px;background:var(--line);
+    border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;
   }
-  .gate-wrap .gated-content{
-    display:flex;
-    flex-direction:column;
-    gap:1px;
-    background:var(--line);
-    border:1px solid var(--line);
-    border-radius:var(--radius);
-    overflow:hidden;
-  }
-  .sim-result-row{
-    background:var(--panel);
-    padding:16px 20px;
-    display:flex;
-    justify-content:space-between;
-    align-items:center;
-    flex-wrap:wrap;
-    gap:8px;
-  }
-  .sim-result-lbl{
-    font-family:'Inter', sans-serif;
-    font-size:12px;
-    color:var(--muted);
-  }
-  .sim-result-val{
-    font-family:'Poppins', sans-serif;
-    font-size:19px;
-    font-weight:600;
-  }
-  .sim-result-highlight .sim-result-val{color:var(--green);font-size:24px;}
+  .sim-result-row{background:var(--panel);padding:16px 20px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;}
+  .sim-result-lbl{font-size:12px;color:var(--muted);}
+  .sim-result-val{font-family:'Poppins', sans-serif;font-size:19px;font-weight:600;}
   .sim-result-highlight{background:var(--panel-2);}
-  .gate-overlay{
-    position:absolute;
-    inset:0;
-    display:flex;
-    flex-direction:column;
-    align-items:center;
-    justify-content:center;
-    gap:10px;
-    text-align:center;
-    padding:20px;
-  }
+  .sim-result-highlight .sim-result-val{color:var(--green);font-size:24px;}
+  .gate-overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:20px;}
   .gate-icon{font-size:22px;}
-  .gate-text{
-    font-family:'Poppins', sans-serif;
-    font-size:16px;
-    font-weight:600;
-  }
-  .gate-note{
-    font-family:'Inter', sans-serif;
-    font-size:10.5px;
-    color:var(--muted);
-    max-width:340px;
-  }
+  .gate-text{font-family:'Poppins', sans-serif;font-size:16px;font-weight:600;}
+  .gate-note{font-size:10.5px;color:var(--muted);max-width:340px;}
+  .sim-footnote{font-size:10.5px;color:var(--muted);line-height:1.6;margin-top:16px;}
 
   /* ---------- analyse historique ---------- */
-  .history-head-row{
-    display:flex;
-    justify-content:space-between;
-    align-items:flex-start;
-    flex-wrap:wrap;
-    gap:16px;
-    margin-bottom:18px;
-  }
+  .history-head-row{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:16px;margin-bottom:18px;}
   .history-load-btn{
-    font-family:'Inter', sans-serif;
-    font-size:12.5px;
-    font-weight:500;
-    background:var(--panel-2);
-    border:1px solid var(--line);
-    color:var(--text);
-    padding:9px 18px;
-    border-radius:100px;
-    cursor:pointer;
+    font-size:12.5px;font-weight:500;background:var(--panel-2);border:1px solid var(--line);color:var(--text);
+    padding:9px 18px;border-radius:100px;cursor:pointer;
   }
   .history-load-btn:hover{border-color:var(--amber);}
-  .history-grid{
-    display:grid;
-    grid-template-columns:1fr 1fr;
-    gap:20px;
-  }
-  .history-chart-box h3{
-    font-family:'Inter', sans-serif;
-    font-size:12.5px;
-    font-weight:600;
-    color:var(--text);
-    margin:0 0 12px;
-  }
-  .history-chart-box svg{width:100%;height:170px;display:block;}
+  .history-load-btn[disabled]{opacity:.6;cursor:wait;}
+  .history-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;}
+  .history-chart-box h3{font-size:12.5px;font-weight:600;color:var(--text);margin:0 0 12px;}
   .history-chart-box .gate-wrap{margin-top:0;}
-  .history-year-select{
-    font-family:'Inter', sans-serif;
-    font-size:12.5px;
-    background:var(--panel-2);
-    border:1px solid var(--line);
-    border-radius:100px;
-    padding:8px 14px;
-    color:var(--text);
-  }
-  @media (max-width:820px){
-    .history-grid{grid-template-columns:1fr;}
-  }
-  .sim-footnote{
-    font-family:'Inter', sans-serif;
-    font-size:10.5px;
-    color:var(--muted);
-    line-height:1.6;
-    margin-top:16px;
-  }
-  @media (max-width:820px){
-    .sim-grid{grid-template-columns:1fr 1fr;}
+  .select-row{display:flex;justify-content:flex-end;margin-bottom:10px;}
+  .year-select{
+    font-size:12.5px;background:var(--panel-2);border:1px solid var(--line);
+    border-radius:100px;padding:8px 14px;color:var(--text);
   }
 
-  /* ---------- footer ---------- */
-  footer{
-    border-top:1px solid var(--line);
-    padding-top:20px;
-    margin-top:8px;
-    font-family:'Inter', sans-serif;
-    font-size:11px;
-    color:var(--muted);
-    line-height:1.7;
-  }
+  /* ---------- footer / erreurs ---------- */
+  footer{border-top:1px solid var(--line);padding-top:20px;margin-top:8px;font-size:11px;color:var(--muted);line-height:1.7;}
   footer a{color:var(--amber);text-decoration:none;}
-
   .error-box{
-    background:rgba(214,69,69,.08);
-    border:1px solid rgba(214,69,69,.35);
-    color:#8A2A1C;
-    padding:16px 18px;
-    border-radius:8px;
-    font-size:13px;
-    line-height:1.6;
-    margin-bottom:24px;
-    display:none;
+    background:rgba(214,69,69,.07);border:1px solid rgba(214,69,69,.3);color:#8A2A1C;
+    padding:12px 14px 12px 18px;border-radius:10px;font-size:13px;line-height:1.5;margin-bottom:20px;
+    display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;
   }
-  .loading{
-    color:var(--muted);
-    font-family:'Inter', sans-serif;
-    font-size:12px;
-    padding:40px 0;
-    text-align:center;
+  .error-box[hidden]{display:none;}
+  .error-box button{
+    font-size:12px;font-weight:500;background:var(--panel);border:1px solid rgba(214,69,69,.35);color:#8A2A1C;
+    padding:7px 14px;border-radius:100px;cursor:pointer;
   }
 
   @media (max-width:820px){
+    .wrap{padding:24px 16px 60px;}
     .kpi-grid{grid-template-columns:repeat(2,1fr);}
-    .explainer{grid-template-columns:1fr;}
+    .kpi:last-child{grid-column:span 2;}
+    .explainer, .history-grid{grid-template-columns:1fr;}
+    .sim-grid{grid-template-columns:1fr 1fr;}
+    .hero{padding:20px 18px 6px;}
+    .status{align-items:flex-start;text-align:left;}
+  }
+  @media (max-width:480px){
+    .sim-grid{grid-template-columns:1fr;}
+    .custom-range{width:100%;justify-content:space-between;}
   }
   @media (prefers-reduced-motion: reduce){
     .live-dot{animation:none;}
@@ -595,103 +259,92 @@
       <h1>Le marché de l'électricité,<br>heure par heure.</h1>
       <p>Le prix de l'électricité change toutes les 15 minutes en Belgique. Suivez-le en direct, et découvrez ce que ça change pour votre facture et vos panneaux solaires.</p>
     </div>
-    <div class="status">
+    <div class="status" aria-live="polite">
       <div><span class="live-dot"></span>Données en direct</div>
       <div id="lastUpdate">Chargement…</div>
     </div>
   </header>
 
-  <div class="controls" id="periodControls">
-    <button class="period-btn" data-days="7">7 jours</button>
-    <button class="period-btn active" data-days="30">30 jours</button>
-    <button class="period-btn" data-days="90">90 jours</button>
-    <button class="period-btn" data-days="ytd">Depuis janvier</button>
-    <div class="custom-range">
-      <input type="date" id="dateFrom">
-      <span>→</span>
-      <input type="date" id="dateTo">
-      <button id="applyRange">Appliquer</button>
+  <div class="controls" id="periodControls" role="group" aria-label="Période analysée">
+    <button type="button" class="period-btn" data-days="7" aria-pressed="false">7 jours</button>
+    <button type="button" class="period-btn" data-days="30" aria-pressed="true">30 jours</button>
+    <button type="button" class="period-btn" data-days="90" aria-pressed="false">90 jours</button>
+    <button type="button" class="period-btn" data-days="ytd" aria-pressed="false">Depuis janvier</button>
+    <div class="custom-range" id="customRange">
+      <input type="date" id="dateFrom" aria-label="Date de début">
+      <span aria-hidden="true">→</span>
+      <input type="date" id="dateTo" aria-label="Date de fin">
+      <button type="button" id="applyRange">Appliquer</button>
     </div>
   </div>
+  <div class="range-msg" id="rangeMsg" role="status"></div>
 
-  <div class="error-box" id="errorBox"></div>
+  <div class="error-box" id="errorBox" role="alert" hidden>
+    <span id="errorText"></span>
+    <button type="button" id="errorRetry">Réessayer</button>
+  </div>
 
-  <!-- HERO : today's live curve -->
-  <div class="hero">
+  <!-- HERO -->
+  <div class="hero" id="hero">
     <div class="hero-top">
       <div>
-        <div class="hero-label" id="heroLabel">Prix day-ahead — aujourd'hui</div>
-        <div class="hero-value" id="heroCurrentPrice">—<span>€/MWh</span></div>
+        <div class="hero-label" id="heroLabel">Prix spot · maintenant</div>
+        <div class="hero-value" id="heroCurrentPrice">–<span>€/MWh</span></div>
       </div>
-      <div class="hero-toggle" id="heroToggle">
-        <button class="active" data-gran="day">Jour</button>
-        <button data-gran="week">Semaine</button>
-        <button data-gran="month">Mois</button>
+      <div class="hero-toggle" id="heroToggle" role="group" aria-label="Échelle du graphique">
+        <button type="button" data-gran="day" aria-pressed="true">Jour</button>
+        <button type="button" data-gran="week" aria-pressed="false">Semaine</button>
+        <button type="button" data-gran="month" aria-pressed="false">Mois</button>
       </div>
       <div class="hero-mini-stats">
-        <div class="mini-stat"><div class="num" id="heroMin">—</div><div class="lbl">Minimum</div></div>
-        <div class="mini-stat"><div class="num" id="heroMax">—</div><div class="lbl">Maximum</div></div>
-        <div class="mini-stat"><div class="num" id="heroAvg">—</div><div class="lbl">Moyenne</div></div>
-        <div class="mini-stat"><div class="num" id="heroNeg">—</div><div class="lbl">Heures &lt; 0</div></div>
+        <div class="mini-stat"><div class="num" id="heroMin">–</div><div class="lbl">Minimum</div></div>
+        <div class="mini-stat"><div class="num" id="heroMax">–</div><div class="lbl">Maximum</div></div>
+        <div class="mini-stat"><div class="num" id="heroAvg">–</div><div class="lbl">Moyenne</div></div>
+        <div class="mini-stat"><div class="num" id="heroNeg">–</div><div class="lbl">Heures &lt; 0</div></div>
       </div>
     </div>
     <div class="chart-wrap">
-      <svg id="heroChart" preserveAspectRatio="none"></svg>
+      <svg id="heroChart" role="img" aria-label="Courbe du prix day-ahead"></svg>
       <div class="chart-tooltip" id="heroTooltip"></div>
     </div>
-    <div class="hero-footnote" id="heroDateLabel">—</div>
+    <div class="hero-footnote" id="heroDateLabel">&nbsp;</div>
   </div>
 
-  <!-- KPI GRID -->
+  <!-- KPI -->
   <div class="kpi-grid" id="kpiGrid">
-    <div class="kpi">
-      <div class="lbl">Prix day-ahead moyen</div>
-      <div class="val" id="kpiAvg">—</div>
-    </div>
-    <div class="kpi accent-amber">
-      <div class="lbl">Prix de capture PV</div>
-      <div class="val" id="kpiCapture">—</div>
-    </div>
-    <div class="kpi accent-green">
-      <div class="lbl">Valeur de l'écrêtement</div>
-      <div class="val" id="kpiCurtailment">—</div>
-    </div>
-    <div class="kpi accent-red">
-      <div class="lbl">Heures à prix négatif</div>
-      <div class="val" id="kpiNegHours">—</div>
-    </div>
-    <div class="kpi">
-      <div class="lbl">Spread journalier moyen</div>
-      <div class="val" id="kpiSpread">—</div>
-    </div>
+    <div class="kpi"><div class="lbl">Prix day-ahead moyen</div><div class="val" id="kpiAvg">–</div></div>
+    <div class="kpi accent-amber"><div class="lbl">Prix de capture PV</div><div class="val" id="kpiCapture">–</div></div>
+    <div class="kpi accent-green"><div class="lbl">Valeur de l'écrêtement</div><div class="val" id="kpiCurtailment">–</div></div>
+    <div class="kpi accent-red"><div class="lbl">Heures à prix négatif</div><div class="val" id="kpiNegHours">–</div></div>
+    <div class="kpi"><div class="lbl">Écart journalier moyen</div><div class="val" id="kpiSpread">–</div></div>
   </div>
 
-  <!-- TREND CHART -->
+  <!-- TENDANCE -->
   <div class="panel">
     <div class="panel-head">
       <h2>Évolution du prix day-ahead</h2>
-      <div class="sub" id="trendRangeLabel">—</div>
+      <div class="sub" id="trendRangeLabel">&nbsp;</div>
     </div>
     <div id="trendLoading" class="loading">Chargement des données…</div>
     <div class="chart-wrap">
-      <svg id="trendChart" preserveAspectRatio="none" style="display:none;"></svg>
+      <svg id="trendChart" role="img" aria-label="Prix moyen et amplitude par jour" style="display:none;"></svg>
       <div class="chart-tooltip" id="trendTooltip"></div>
     </div>
     <div class="legend">
       <span><i class="swatch" style="background:var(--amber)"></i>Moyenne journalière</span>
-      <span><i class="swatch" style="background:#D7E3DA"></i>Amplitude (min – max)</span>
+      <span><i class="swatch" style="background:var(--band)"></i>Amplitude (min à max)</span>
       <span><i class="swatch" style="background:var(--red)"></i>Heures à prix négatif</span>
     </div>
   </div>
 
-  <!-- HISTOGRAM -->
+  <!-- HISTOGRAMME -->
   <div class="panel">
     <div class="panel-head">
       <h2>Distribution de l'écart journalier</h2>
-      <div class="sub">Répartition des écarts max – min quotidiens sur la période, calculée au quart d'heure</div>
+      <div class="sub">Nombre de jours par tranche d'écart entre le prix le plus haut et le plus bas de la journée</div>
     </div>
     <div class="chart-wrap">
-      <svg id="histChart" preserveAspectRatio="none" style="width:100%;height:180px;display:block;"></svg>
+      <svg id="histChart" role="img" aria-label="Histogramme des écarts journaliers"></svg>
       <div class="chart-tooltip" id="histTooltip"></div>
     </div>
     <div class="legend">
@@ -699,56 +352,55 @@
     </div>
   </div>
 
-  <!-- MONTHLY NEGATIVE PRICES + AVERAGE -->
-  <div class="panel">
+  <!-- MENSUEL -->
+  <div class="panel" id="monthPanel">
     <div class="panel-head">
       <h2>Prix négatifs mensuels &amp; prix moyen</h2>
-      <div class="sub">Quarts d'heure à prix négatif par mois (barres) et prix day-ahead moyen (ligne)</div>
+      <div class="sub">Heures à prix négatif par mois (barres) et prix day-ahead moyen (ligne)</div>
     </div>
-    <div style="display:flex;justify-content:flex-end;margin-bottom:10px;">
-      <select class="history-year-select" id="monthYearSelect"></select>
+    <div class="select-row">
+      <select class="year-select" id="monthYearSelect" aria-label="Année"></select>
     </div>
     <div id="monthLoading" class="loading">Chargement…</div>
     <div class="chart-wrap">
-      <svg id="monthChart" preserveAspectRatio="none" style="width:100%;height:220px;display:none;"></svg>
+      <svg id="monthChart" role="img" aria-label="Heures à prix négatif et prix moyen par mois" style="display:none;"></svg>
       <div class="chart-tooltip" id="monthTooltip"></div>
     </div>
     <div class="legend">
-      <span><i class="swatch" style="background:var(--red)"></i>Quarts d'heure à prix négatif</span>
+      <span><i class="swatch" style="background:var(--red)"></i>Heures à prix négatif</span>
       <span><i class="swatch" style="background:var(--green)"></i>Prix day-ahead moyen (€/MWh)</span>
     </div>
   </div>
 
-  <!-- ROLLING SPREAD & AVERAGE -->
-  <div class="panel">
+  <!-- FENETRE GLISSANTE -->
+  <div class="panel" id="rollingPanel">
     <div class="panel-head">
       <h2>Écart de prix &amp; moyenne (fenêtre glissante)</h2>
-      <div class="sub">Amplitude min – max et moyenne du prix day-ahead, lissées sur 30 jours, sur les 12 derniers mois</div>
+      <div class="sub">Amplitude et moyenne du prix day-ahead, lissées sur 30 jours, sur les 12 derniers mois</div>
     </div>
     <div id="rollingLoading" class="loading">Chargement…</div>
     <div class="chart-wrap">
-      <svg id="rollingChart" preserveAspectRatio="none" style="width:100%;height:220px;display:none;"></svg>
+      <svg id="rollingChart" role="img" aria-label="Moyenne mobile 30 jours du prix et de son amplitude" style="display:none;"></svg>
       <div class="chart-tooltip" id="rollingTooltip"></div>
     </div>
     <div class="legend">
-      <span><i class="swatch" style="background:#D7E3DA"></i>Amplitude min – max (moy. mobile 30 j)</span>
+      <span><i class="swatch" style="background:var(--band)"></i>Amplitude min à max (moy. mobile 30 j)</span>
       <span><i class="swatch" style="background:var(--amber)"></i>Prix moyen (moy. mobile 30 j)</span>
     </div>
   </div>
 
-  <!-- EXPLAINER -->
+  <!-- EXPLICATIONS -->
   <div class="panel">
-    <div class="panel-head">
-      <h2>Ce que ces quatre chiffres veulent dire</h2>
-    </div>
+    <div class="panel-head"><h2>Ce que ces chiffres veulent dire</h2></div>
     <div class="explainer">
       <div class="col">
-        <p><b>Prix day-ahead moyen</b> — la moyenne simple du prix spot sur la période. C'est le chiffre qui fait la une, mais il masque l'essentiel : la répartition entre les heures chères et les heures négatives.</p>
-        <p><b>Prix de capture PV</b> — la moyenne du prix day-ahead pondérée par la production solaire belge réelle. C'est ce qu'un profil solaire encaisse réellement sur le marché day-ahead, structurellement inférieur à la moyenne puisque le solaire produit surtout quand les prix sont bas.</p>
+        <p><b>Prix day-ahead moyen :</b> la moyenne du prix spot sur la période. C'est le chiffre qui fait la une, mais il masque l'essentiel : la répartition entre les heures chères et les heures négatives.</p>
+        <p><b>Prix de capture PV :</b> la moyenne du prix day-ahead pondérée par la production solaire belge réelle. C'est ce qu'un profil solaire encaisse sur le marché, structurellement inférieur à la moyenne puisque le solaire produit surtout quand les prix sont bas.</p>
+        <p><b>Valeur de l'écrêtement :</b> le gain, en €/MWh sur la production totale, obtenu en n'injectant pas pendant les heures où le prix est négatif. C'est la première brique d'une stratégie de pilotage.</p>
       </div>
       <div class="col">
-        <p><b>Valeur de l'écrêtement</b> — le gain, en €/MWh sur la production totale, obtenu en n'injectant pas pendant les heures où le prix est négatif. C'est la première brique d'une stratégie de pilotage : arrêter de produire quand le marché paie pour ne pas recevoir d'électricité.</p>
-        <p><b>Heures à prix négatif</b> — le nombre d'heures, sur la période, où le prix day-ahead est passé sous zéro. Un indicateur direct de la pression que le solaire installé exerce déjà sur le marché belge en milieu de journée.</p>
+        <p><b>Heures à prix négatif :</b> le nombre d'heures où le prix day-ahead est passé sous zéro. Un indicateur direct de la pression que le solaire installé exerce sur le marché belge en milieu de journée.</p>
+        <p><b>Écart journalier moyen :</b> la différence moyenne, chaque jour, entre le prix le plus haut et le plus bas. C'est le gisement qu'une batterie exploite en chargeant aux heures creuses et en restituant aux heures chères.</p>
       </div>
     </div>
   </div>
@@ -757,84 +409,85 @@
   <div class="panel" id="simPanel">
     <div class="panel-head">
       <h2>Votre facture face au marché spot</h2>
-      <div class="sub">Estimez ce qu'un contrat variable, avec ou sans batterie, changerait pour vous</div>
+      <div class="sub">Estimez ce qu'un contrat dynamique, avec ou sans batterie, changerait sur la partie énergie de votre facture</div>
     </div>
 
     <div class="sim-grid">
       <div class="sim-field">
         <label for="simConso">Consommation annuelle (kWh)</label>
-        <input type="number" id="simConso" value="4000" min="100" step="100">
+        <input type="number" id="simConso" value="4000" min="100" step="100" inputmode="numeric">
       </div>
       <div class="sim-field">
-        <label for="simPrix">Prix actuellement payé (€/kWh, tout compris énergie)</label>
-        <input type="number" id="simPrix" value="0.30" min="0" step="0.01">
+        <label for="simPrix">Prix de l'énergie sur votre contrat (€/kWh, hors réseau et taxes)</label>
+        <input type="number" id="simPrix" value="0.12" min="0" step="0.01" inputmode="decimal">
       </div>
-      <div class="sim-field sim-field-toggle">
-        <label>Panneaux solaires installés</label>
-        <div class="toggle-row">
-          <button type="button" class="toggle-btn active" data-solar="non">Non</button>
-          <button type="button" class="toggle-btn" data-solar="oui">Oui</button>
+      <div class="sim-field">
+        <label id="simSolarLbl">Panneaux solaires installés</label>
+        <div class="toggle-row" role="group" aria-labelledby="simSolarLbl">
+          <button type="button" class="toggle-btn" data-solar="non" aria-pressed="true">Non</button>
+          <button type="button" class="toggle-btn" data-solar="oui" aria-pressed="false">Oui</button>
         </div>
       </div>
-      <div class="sim-field" id="simKwcField" style="display:none;">
+      <div class="sim-field" id="simKwcField" hidden>
         <label for="simKwc">Puissance installée (kWc)</label>
-        <input type="number" id="simKwc" value="5" min="0.5" step="0.5">
+        <input type="number" id="simKwc" value="5" min="0.5" step="0.5" inputmode="decimal">
       </div>
     </div>
 
-    <button id="simCalcBtn" class="sim-calc-btn">Calculer mon estimation</button>
-    <div id="simLoading" class="loading" style="display:none;">Calcul sur base des 12 derniers mois de prix day-ahead…</div>
+    <button type="button" id="simCalcBtn" class="sim-calc-btn">Calculer mon estimation</button>
+    <div id="simMsg" class="range-msg" role="status"></div>
+    <div id="simLoading" class="loading" hidden>Calcul sur base des 12 derniers mois de prix day-ahead…</div>
 
-    <div id="simResultWrap" style="display:none;">
+    <div id="simResultWrap" hidden>
       <div class="gate-wrap">
         <div class="gated-content" id="simResults">
           <div class="sim-result-row">
-            <div class="sim-result-lbl">Coût actuel estimé (contrat fixe)</div>
-            <div class="sim-result-val" id="simCostCurrent">—</div>
+            <div class="sim-result-lbl">Coût énergie actuel estimé (votre contrat)</div>
+            <div class="sim-result-val" id="simCostCurrent">–</div>
           </div>
           <div class="sim-result-row">
-            <div class="sim-result-lbl">Coût estimé en contrat variable (day-ahead)</div>
-            <div class="sim-result-val" id="simCostVariable">—</div>
+            <div class="sim-result-lbl">Coût énergie en contrat dynamique (day-ahead)</div>
+            <div class="sim-result-val" id="simCostVariable">–</div>
           </div>
           <div class="sim-result-row">
-            <div class="sim-result-lbl">Coût estimé en variable + batterie (BESS)</div>
-            <div class="sim-result-val" id="simCostBess">—</div>
-          </div>
-          <div class="sim-result-row" id="simSolarRow" style="display:none;">
-            <div class="sim-result-lbl">Valeur annuelle de votre production solaire au prix spot</div>
-            <div class="sim-result-val" id="simSolarValue">—</div>
+            <div class="sim-result-lbl">Coût énergie en contrat dynamique + batterie</div>
+            <div class="sim-result-val" id="simCostBess">–</div>
           </div>
           <div class="sim-result-row sim-result-highlight">
-            <div class="sim-result-lbl">Économie annuelle estimée</div>
-            <div class="sim-result-val" id="simSavings">—</div>
+            <div class="sim-result-lbl">Économie annuelle estimée (dynamique + batterie)</div>
+            <div class="sim-result-val" id="simSavings">–</div>
+          </div>
+          <div class="sim-result-row" id="simSolarRow" hidden>
+            <div class="sim-result-lbl">Valeur de marché de votre production solaire (au prix de capture)</div>
+            <div class="sim-result-val" id="simSolarValue">–</div>
           </div>
         </div>
         <div class="gate-overlay">
-          <div class="gate-icon">🔒</div>
+          <div class="gate-icon" aria-hidden="true">🔒</div>
           <div class="gate-text">Votre estimation personnalisée est prête.</div>
-          <button class="sim-calc-btn gate-unlock-btn">Débloquer mon estimation</button>
+          <button type="button" class="sim-calc-btn gate-unlock-btn">Débloquer mon estimation</button>
           <div class="gate-note">Un formulaire de contact (nom, email) sera affiché ici pour débloquer le résultat.</div>
         </div>
       </div>
-      <div class="sim-footnote">Estimation indicative basée sur les prix day-ahead belges des 12 derniers mois, hors frais de réseau, taxes et marge fournisseur. Hypothèses batterie : décharge sur les heures les plus chères de la journée, charge sur les moins chères, rendement aller-retour de 90 %. Rendement solaire estimé à 950 kWh par kWc installé et par an. Ne remplace pas une étude personnalisée.</div>
+      <div class="sim-footnote" id="simFootnote">Estimation indicative sur la partie énergie uniquement, basée sur les prix day-ahead belges des 12 derniers mois et un profil de consommation plat. Hors frais de réseau, taxes et TVA. Contrat dynamique : prix spot + 1,5 c€/kWh de marge fournisseur. Batterie : 30 % de la consommation quotidienne déplacée des heures les moins chères vers les plus chères, rendement aller-retour 90 %. Production solaire estimée à 950 kWh par kWc et par an. Ne remplace pas une étude personnalisée.</div>
     </div>
   </div>
 
-  <!-- ANALYSE HISTORIQUE MULTI-ANNEES -->
+  <!-- ANALYSE HISTORIQUE -->
   <div class="panel" id="historyPanel">
     <div class="panel-head">
       <h2>Analyse historique</h2>
       <div class="sub">Comparaison du marché day-ahead belge sur les dernières années</div>
     </div>
     <div class="history-head-row">
-      <div class="sub" id="historyStatus">Charge environ cinq années de données (quelques secondes).</div>
-      <button class="history-load-btn" id="historyLoadBtn">Charger l'historique</button>
+      <div class="sub" id="historyStatus">Cinq années de données, chargées en quelques secondes.</div>
+      <button type="button" class="history-load-btn" id="historyLoadBtn">Charger l'historique</button>
     </div>
-    <div class="history-grid" id="historyGrid" style="display:none;">
+    <div class="history-grid" id="historyGrid" hidden>
       <div class="history-chart-box">
         <h3>Prix day-ahead moyen par année</h3>
         <div class="chart-wrap">
-          <svg id="histYearAvgChart" preserveAspectRatio="none"></svg>
+          <svg id="histYearAvgChart" role="img" aria-label="Prix moyen par année"></svg>
           <div class="chart-tooltip" id="histYearAvgTooltip"></div>
         </div>
       </div>
@@ -843,14 +496,14 @@
           <div class="gated-content">
             <h3>Écart journalier moyen par année</h3>
             <div class="chart-wrap">
-              <svg id="histYearSpreadChart" preserveAspectRatio="none"></svg>
+              <svg id="histYearSpreadChart" role="img" aria-label="Écart journalier moyen par année"></svg>
               <div class="chart-tooltip" id="histYearSpreadTooltip"></div>
             </div>
           </div>
           <div class="gate-overlay">
-            <div class="gate-icon">🔒</div>
+            <div class="gate-icon" aria-hidden="true">🔒</div>
             <div class="gate-text">Débloquez toutes les années</div>
-            <button class="sim-calc-btn gate-unlock-btn">Débloquer</button>
+            <button type="button" class="sim-calc-btn gate-unlock-btn">Débloquer</button>
             <div class="gate-note">Un formulaire de contact (nom, email) sera affiché ici pour débloquer ces graphes.</div>
           </div>
         </div>
@@ -860,14 +513,14 @@
           <div class="gated-content">
             <h3>Heures à prix négatif par année</h3>
             <div class="chart-wrap">
-              <svg id="histYearNegChart" preserveAspectRatio="none"></svg>
+              <svg id="histYearNegChart" role="img" aria-label="Heures à prix négatif par année"></svg>
               <div class="chart-tooltip" id="histYearNegTooltip"></div>
             </div>
           </div>
           <div class="gate-overlay">
-            <div class="gate-icon">🔒</div>
+            <div class="gate-icon" aria-hidden="true">🔒</div>
             <div class="gate-text">Débloquez toutes les années</div>
-            <button class="sim-calc-btn gate-unlock-btn">Débloquer</button>
+            <button type="button" class="sim-calc-btn gate-unlock-btn">Débloquer</button>
             <div class="gate-note">Un formulaire de contact (nom, email) sera affiché ici pour débloquer ces graphes.</div>
           </div>
         </div>
@@ -877,14 +530,14 @@
           <div class="gated-content">
             <h3>Prix négatif moyen par année</h3>
             <div class="chart-wrap">
-              <svg id="histYearNegPriceChart" preserveAspectRatio="none"></svg>
+              <svg id="histYearNegPriceChart" role="img" aria-label="Prix négatif moyen par année"></svg>
               <div class="chart-tooltip" id="histYearNegPriceTooltip"></div>
             </div>
           </div>
           <div class="gate-overlay">
-            <div class="gate-icon">🔒</div>
+            <div class="gate-icon" aria-hidden="true">🔒</div>
             <div class="gate-text">Débloquez toutes les années</div>
-            <button class="sim-calc-btn gate-unlock-btn">Débloquer</button>
+            <button type="button" class="sim-calc-btn gate-unlock-btn">Débloquer</button>
             <div class="gate-note">Un formulaire de contact (nom, email) sera affiché ici pour débloquer ces graphes.</div>
           </div>
         </div>
@@ -893,1402 +546,1034 @@
   </div>
 
   <footer>
-    <div>Source : prix day-ahead et production solaire belge via l'API publique <a href="https://api.energy-charts.info" target="_blank" rel="noopener">Energy-Charts (Fraunhofer ISE)</a>, qui agrège les données ENTSO-E / Elia. Résolution quart-horaire, actualisation quotidienne.</div>
+    <div>Source : prix day-ahead et production solaire belge via l'API publique <a href="https://www.energy-charts.info" target="_blank" rel="noopener">Energy-Charts (Fraunhofer ISE)</a>, qui agrège les données ENTSO-E / Elia. Résolution au quart d'heure depuis octobre 2025, horaire auparavant. Heures affichées en heure belge.</div>
     <div id="footerLicense" style="margin-top:6px;"></div>
-    <div style="margin-top:6px;">We Green — Energy Market Monitor · usage interne et communication uniquement, ne constitue pas un conseil financier.</div>
+    <div style="margin-top:6px;">We Green · Energy Market Monitor. Informations à caractère indicatif, ne constitue pas un conseil financier.</div>
   </footer>
 
 </div>
 
 <script>
 (function(){
+  'use strict';
 
-  // L'API energy-charts.info ne renvoie pas d'en-tête CORS valide pour les sites tiers.
-  // Toutes les requêtes passent donc par un petit proxy Cloudflare Worker (voir cloudflare-worker-proxy.js)
-  // qui interroge l'API côté serveur et renvoie la réponse avec les bons en-têtes.
-  // Remplacer l'URL ci-dessous par celle de ton Worker une fois déployé.
-  const API = 'https://energy-market-proxy.hersben.workers.dev';
-  const errorBox = document.getElementById('errorBox');
+  // Toutes les requêtes passent par le Worker Cloudflare (voir cloudflare-worker-proxy.js) :
+  // l'API energy-charts.info n'autorise pas les appels directs depuis un navigateur (CORS)
+  // et limite le nombre de requêtes (429).
+  const API = 'https://energy-market-proxy.benjamin-hers.workers.dev';
+  const TZ = 'Europe/Brussels';
+  const NS = 'http://www.w3.org/2000/svg';
+  const $ = id => document.getElementById(id);
 
-  function showError(msg){
-    errorBox.style.display = 'block';
-    errorBox.textContent = msg;
+  // =====================================================================
+  //  Dates : tout est raisonné en jours calendaires belges ('AAAA-MM-JJ')
+  // =====================================================================
+  const dstCache = new Map();
+  function lastSundayAt1UTC(year, month){ // dernier dimanche du mois, 01:00 UTC (changement d'heure UE)
+    const d = new Date(Date.UTC(year, month + 1, 0, 1));
+    d.setUTCDate(d.getUTCDate() - d.getUTCDay());
+    return d.getTime() / 1000;
   }
-
-  function fmtDate(d){
-    return d.toISOString().slice(0,10);
+  function tzOffsetSec(t){
+    const y = new Date(t * 1000).getUTCFullYear();
+    let r = dstCache.get(y);
+    if(!r){ r = [lastSundayAt1UTC(y, 2), lastSundayAt1UTC(y, 9)]; dstCache.set(y, r); }
+    return (t >= r[0] && t < r[1]) ? 7200 : 3600;
   }
-
+  const dayStrCache = new Map();
+  function dayKey(t){
+    const idx = Math.floor((t + tzOffsetSec(t)) / 86400);
+    let s = dayStrCache.get(idx);
+    if(!s){ s = new Date(idx * 86400000).toISOString().slice(0, 10); dayStrCache.set(idx, s); }
+    return s;
+  }
+  function todayStr(){ return dayKey(Date.now() / 1000); }
+  function addDays(s, n){
+    const d = new Date(s + 'T12:00:00Z');
+    d.setUTCDate(d.getUTCDate() + n);
+    return d.toISOString().slice(0, 10);
+  }
+  function pad(n){ return String(n).padStart(2, '0'); }
+  function fmtDay(s, opts){ return new Date(s + 'T12:00:00Z').toLocaleDateString('fr-BE', Object.assign({timeZone:'UTC'}, opts)); }
+  function fmtTime(t){ return new Date(t * 1000).toLocaleTimeString('fr-BE', {timeZone:TZ, hour:'2-digit', minute:'2-digit'}); }
   function fmtEUR(v, decimals){
-    if(v === null || v === undefined || isNaN(v)) return '—';
+    if(v === null || v === undefined || isNaN(v)) return '–';
     decimals = decimals === undefined ? 1 : decimals;
     return v.toLocaleString('fr-BE', {minimumFractionDigits:decimals, maximumFractionDigits:decimals});
   }
+  function fmtHours(h){ return h >= 100 ? Math.round(h).toLocaleString('fr-BE') : fmtEUR(h, h % 1 === 0 ? 0 : 1); }
 
-  async function fetchJSON(url, attempt){
-    attempt = attempt || 1;
-    const res = await fetch(url);
-    if(res.status === 429 && attempt < 3){
-      await new Promise(r => setTimeout(r, 1200 * attempt));
-      return fetchJSON(url, attempt + 1);
+  // =====================================================================
+  //  Accès aux données : file d'attente, relances, découpage cachable
+  // =====================================================================
+  class ApiError extends Error {
+    constructor(status, url){
+      super(status === 429 ? 'API saturée (429)' : (status ? 'Erreur API ' + status : 'Réseau indisponible'));
+      this.status = status; this.url = url;
     }
-    if(!res.ok) throw new Error('Réponse API ' + res.status + ' pour ' + url);
-    return res.json();
   }
 
-  async function fetchPrice(start, end){
-    return fetchJSON(`${API}/price?bzn=BE&start=${start}&end=${end}`);
+  // Deux requêtes simultanées au maximum : l'API source sanctionne les rafales.
+  const MAX_CONCURRENT = 2;
+  let activeRequests = 0;
+  const waitingRequests = [];
+  function acquireSlot(){
+    return new Promise(resolve => {
+      if(activeRequests < MAX_CONCURRENT){ activeRequests++; resolve(); }
+      else waitingRequests.push(resolve);
+    });
   }
+  function releaseSlot(){
+    const next = waitingRequests.shift();
+    if(next) next(); else activeRequests--;
+  }
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-  async function fetchSolar(start, end){
-    const json = await fetchJSON(`${API}/public_power?country=be&start=${start}&end=${end}`);
-    let solarSeries = null;
-    if(json.production_types){
-      solarSeries = json.production_types.find(p => /solar/i.test(p.name));
+  async function fetchJSON(url){
+    const MAX_ATTEMPTS = 5;
+    for(let attempt = 0; ; attempt++){
+      await acquireSlot();
+      let res = null;
+      try{ res = await fetch(url); }catch(e){ res = null; }
+      finally{ releaseSlot(); }
+      if(res && res.ok) return res.json();
+      const status = res ? res.status : 0;
+      const retryable = !res || status === 429 || status >= 500;
+      if(!retryable || attempt >= MAX_ATTEMPTS - 1) throw new ApiError(status, url);
+      const ra = res ? parseInt(res.headers.get('Retry-After') || '', 10) : NaN;
+      const wait = !isNaN(ra) ? Math.min(ra, 10) * 1000 : 1000 * Math.pow(2, attempt);
+      await sleep(wait + Math.random() * 400);
     }
-    return {
-      unix_seconds: json.unix_seconds || [],
-      solar: solarSeries ? solarSeries.data : null
-    };
   }
 
-  // ---------- align two time series on shared timestamps ----------
-  function alignSeries(secondsA, valuesA, secondsB, valuesB){
-    const mapB = new Map();
-    secondsB.forEach((t,i)=> mapB.set(t, valuesB[i]));
-    const outT = [], outA = [], outB = [];
-    secondsA.forEach((t,i)=>{
-      if(mapB.has(t) && valuesA[i] !== null && mapB.get(t) !== null){
-        outT.push(t); outA.push(valuesA[i]); outB.push(mapB.get(t));
+  // Les données sont demandées par mois calendaire (ou par année entière pour les années
+  // passées). Ces URL sont identiques pour tous les visiteurs : le Worker les sert depuis
+  // son cache sans solliciter l'API, et le navigateur les garde aussi en cache.
+  function chunkList(startStr, endStr){
+    const today = todayStr();
+    const curYear = +today.slice(0, 4);
+    const out = [];
+    let y = +startStr.slice(0, 4), m = +startStr.slice(5, 7);
+    const endY = +endStr.slice(0, 4), endM = +endStr.slice(5, 7);
+    while(y < endY || (y === endY && m <= endM)){
+      if(y < curYear && m === 1 && startStr <= y + '-01-01' && endStr >= y + '-12-31'){
+        out.push({start: y + '-01-01', end: (y + 1) + '-01-01'});
+        y++; continue;
+      }
+      const first = y + '-' + pad(m) + '-01';
+      let end = m === 12 ? (y + 1) + '-01-01' : y + '-' + pad(m + 1) + '-01';
+      if(end > today) end = today;
+      if(first <= today) out.push({start: first, end});
+      m++; if(m > 12){ m = 1; y++; }
+    }
+    return out;
+  }
+
+  const chunkCache = new Map();
+  let licenseInfo = '';
+
+  function loadChunk(kind, c){
+    const url = kind === 'price'
+      ? `${API}/price?bzn=BE&start=${c.start}&end=${c.end}`
+      : `${API}/public_power?country=be&start=${c.start}&end=${c.end}`;
+    if(chunkCache.has(url)) return chunkCache.get(url);
+    const p = fetchJSON(url).then(json => {
+      if(json.license_info && !licenseInfo){
+        licenseInfo = json.license_info;
+        $('footerLicense').textContent = 'Licence des données : ' + licenseInfo;
+      }
+      const t = json.unix_seconds || [];
+      let v = [];
+      if(kind === 'price') v = json.price || [];
+      else {
+        const s = (json.production_types || []).find(p => /solar/i.test(p.name || ''));
+        v = s ? s.data : [];
+      }
+      return {t, v};
+    }).catch(e => { chunkCache.delete(url); throw e; });
+    chunkCache.set(url, p);
+    return p;
+  }
+
+  // Série continue {t, v, d} entre deux jours belges inclus ; d = durée de chaque pas en heures
+  // (0,25 h depuis le passage au quart d'heure en octobre 2025, 1 h avant).
+  async function getSeries(kind, startStr, endStr){
+    const parts = await Promise.all(chunkList(startStr, endStr).map(c => loadChunk(kind, c)));
+    const t = [], v = [];
+    let lastT = -Infinity;
+    parts.forEach(p => {
+      for(let i = 0; i < p.t.length; i++){
+        const ts = p.t[i];
+        if(ts <= lastT) continue;
+        lastT = ts;
+        const val = p.v[i];
+        if(val === null || val === undefined || isNaN(val)) continue;
+        const dk = dayKey(ts);
+        if(dk < startStr || dk > endStr) continue;
+        t.push(ts); v.push(val);
       }
     });
-    return {t: outT, a: outA, b: outB};
+    const d = new Array(t.length);
+    for(let i = 0; i < t.length; i++){
+      let step = i < t.length - 1 ? t[i + 1] - t[i] : (i > 0 ? t[i] - t[i - 1] : 900);
+      if(step <= 0 || step > 3600) step = (i > 0 && t[i] - t[i - 1] > 0 && t[i] - t[i - 1] <= 3600) ? t[i] - t[i - 1] : 3600;
+      d[i] = step / 3600;
+    }
+    return {t, v, d};
   }
 
-  // ---------- SVG line chart helper ----------
-  function buildPath(values, w, h, min, max, padding){
-    padding = padding || 4;
-    const n = values.length;
-    if(n < 2) return '';
-    const range = (max - min) || 1;
-    const stepX = w / (n - 1);
-    let d = '';
-    values.forEach((v,i)=>{
-      const x = i * stepX;
-      const y = padding + (1 - (v - min) / range) * (h - padding*2);
-      d += (i===0 ? 'M' : 'L') + x.toFixed(2) + ',' + y.toFixed(2) + ' ';
+  // =====================================================================
+  //  Statistiques
+  // =====================================================================
+  function summarize(s, from, to){
+    from = from || 0; to = to === undefined ? s.t.length : to;
+    let sw = 0, sd = 0, min = Infinity, max = -Infinity, neg = 0, negW = 0;
+    for(let i = from; i < to; i++){
+      const v = s.v[i], d = s.d[i];
+      sw += v * d; sd += d;
+      if(v < min) min = v;
+      if(v > max) max = v;
+      if(v < 0){ neg += d; negW += v * d; }
+    }
+    if(sd === 0) return null;
+    return {avg: sw / sd, min, max, negHours: neg, negAvg: neg > 0 ? negW / neg : 0};
+  }
+
+  // Regroupe une série triée par clé (jour, mois, année), en heure belge
+  function groupSeries(s, keyLen){
+    const out = [];
+    let start = 0, key = null;
+    for(let i = 0; i <= s.t.length; i++){
+      const k = i < s.t.length ? dayKey(s.t[i]).slice(0, keyLen) : null;
+      if(k !== key){
+        if(key !== null){
+          const sum = summarize(s, start, i);
+          if(sum) out.push(Object.assign({key, from:start, to:i}, sum));
+        }
+        key = k; start = i;
+      }
+    }
+    return out;
+  }
+  const byDay = s => groupSeries(s, 10);
+  const byMonth = s => groupSeries(s, 7);
+
+  // Prix de capture PV et valeur de l'écrêtement (prix pondérés par la production solaire belge)
+  function solarMetrics(price, solar){
+    if(!solar || !solar.t.length) return null;
+    const gen = new Map();
+    solar.t.forEach((t, i) => gen.set(t, solar.v[i]));
+    let total = 0, weighted = 0, negWeighted = 0;
+    price.t.forEach((t, i) => {
+      const g = gen.get(t);
+      if(g === undefined || g <= 0) return;
+      const p = price.v[i];
+      total += g; weighted += p * g;
+      if(p < 0) negWeighted += p * g;
     });
-    return d.trim();
+    if(total <= 0) return null;
+    return {capture: weighted / total, curtailment: Math.max(0, -negWeighted / total)};
   }
 
-  // ---------- survol réutilisable pour les graphes secondaires (bar/line) ----------
-  function wirePointerTracking(svg, onMove, onLeave){
-    svg.addEventListener('mousemove', (e)=> onMove(e.clientX, e.clientY));
-    svg.addEventListener('mouseleave', onLeave);
-    svg.addEventListener('touchmove', (e)=>{
-      if(e.touches[0]){ onMove(e.touches[0].clientX, e.touches[0].clientY); e.preventDefault(); }
-    }, {passive:false});
-    svg.addEventListener('touchend', onLeave);
+  // =====================================================================
+  //  Graphes SVG (dimensionnés au pixel près : aucun texte déformé)
+  // =====================================================================
+  function el(tag, attrs, parent){
+    const n = document.createElementNS(NS, tag);
+    for(const k in attrs) n.setAttribute(k, attrs[k]);
+    if(parent) parent.appendChild(n);
+    return n;
   }
-
-  function addHoverOverlay(svg, ns, x, y, w, h){
-    const overlay = document.createElementNS(ns,'rect');
-    overlay.setAttribute('x', x); overlay.setAttribute('y', y);
-    overlay.setAttribute('width', Math.max(0,w)); overlay.setAttribute('height', Math.max(0,h));
-    overlay.setAttribute('fill', 'transparent');
-    overlay.style.cursor = 'crosshair';
-    svg.appendChild(overlay);
-    return overlay;
-  }
-
-  function addGuideLine(svg, ns, yTop, yBottom){
-    const line = document.createElementNS(ns,'line');
-    line.setAttribute('y1', yTop); line.setAttribute('y2', yBottom);
-    line.setAttribute('stroke', '#8FA096');
-    line.setAttribute('stroke-width','1');
-    line.style.display = 'none';
-    svg.appendChild(line);
-    return line;
-  }
-
-  function addDot(svg, ns, color){
-    const dot = document.createElementNS(ns,'circle');
-    dot.setAttribute('r', 4);
-    dot.setAttribute('fill', color);
-    dot.setAttribute('stroke', '#FFFFFF');
-    dot.setAttribute('stroke-width','2');
-    dot.style.display = 'none';
-    svg.appendChild(dot);
-    return dot;
-  }
-
-  function positionTooltip(tooltip, svg, x, y, w, h, html){
+  function setupSvg(svg){
+    svg.style.display = 'block';
     const rect = svg.getBoundingClientRect();
-    tooltip.innerHTML = html;
-    tooltip.classList.add('visible');
-    tooltip.style.left = ((x/w) * rect.width) + 'px';
-    tooltip.style.top = ((y/h) * rect.height) + 'px';
-  }
-
-  function renderHeroChart(points, granularity){
-    const svg = document.getElementById('heroChart');
-    const tooltip = document.getElementById('heroTooltip');
-    const w = 1000, h = 190;
-    const padLeft = 46, padRight = 8, padTop = 12, padBottom = 24;
-    const plotW = w - padLeft - padRight;
-    const plotH = h - padTop - padBottom;
-
+    const w = Math.max(260, Math.round(rect.width || svg.parentNode.getBoundingClientRect().width || 800));
+    const h = Math.round(rect.height || 200);
     svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
     svg.innerHTML = '';
+    el('rect', {x:0, y:0, width:w, height:h, fill:'transparent'}, svg); // capte le survol partout
+    return {w, h};
+  }
+  function niceTicks(min, max, count){
+    const span = max - min || 1;
+    const raw = span / Math.max(1, count);
+    const mag = Math.pow(10, Math.floor(Math.log10(raw)));
+    const step = [1, 2, 2.5, 5, 10].map(m => m * mag).find(s => s >= raw) || raw;
+    const ticks = [];
+    for(let v = Math.ceil(min / step) * step; v <= max + 1e-9; v += step) ticks.push(Math.round(v * 1e6) / 1e6);
+    return ticks;
+  }
+  function drawYAxis(svg, ticks, y, x0, x1, fmt){
+    ticks.forEach(v => {
+      el('line', {x1:x0, x2:x1, y1:y(v), y2:y(v), stroke: v === 0 ? '#B9C6BC' : '#EDF2EE',
+        'stroke-dasharray': v === 0 ? '4 4' : '0', 'stroke-width':1}, svg);
+      const t = el('text', {x:x0 - 8, y:y(v) + 3.5, 'text-anchor':'end', class:'axis-label'}, svg);
+      t.textContent = fmt ? fmt(v) : Math.round(v);
+    });
+  }
+  function drawXLabels(svg, items, h){ // items: [{x, text}]
+    let lastRight = -Infinity;
+    items.forEach((it, k) => {
+      const approx = it.text.length * 6;
+      const anchor = k === items.length - 1 ? 'end' : (k === 0 ? 'start' : 'middle');
+      const left = anchor === 'start' ? it.x : anchor === 'end' ? it.x - approx : it.x - approx / 2;
+      if(left < lastRight + 8) return;
+      const t = el('text', {x:it.x, y:h - 6, 'text-anchor':anchor, class:'axis-label'}, svg);
+      t.textContent = it.text;
+      lastRight = left + approx;
+    });
+  }
+
+  // Survol générique : ligne de repère, points et infobulle au plus proche du pointeur
+  function attachHover(svg, tooltip, xs, info, yTop, yBottom){
+    const guide = el('line', {y1:yTop, y2:yBottom, stroke:'#8FA096', 'stroke-width':1, 'stroke-dasharray':'3 3', visibility:'hidden'}, svg);
+    const dots = [];
+    function show(clientX){
+      if(!xs.length) return;
+      const rect = svg.getBoundingClientRect();
+      const vb = svg.viewBox.baseVal;
+      const mx = (clientX - rect.left) * (vb.width / rect.width);
+      let lo = 0, hi = xs.length - 1;
+      while(hi - lo > 1){ const mid = (lo + hi) >> 1; if(xs[mid] < mx) lo = mid; else hi = mid; }
+      const i = Math.abs(xs[lo] - mx) <= Math.abs(xs[hi] - mx) ? lo : hi;
+      const r = info(i);
+      guide.setAttribute('x1', xs[i]); guide.setAttribute('x2', xs[i]);
+      guide.setAttribute('visibility', r.noGuide ? 'hidden' : 'visible');
+      (r.points || []).forEach((p, k) => {
+        if(!dots[k]) dots[k] = el('circle', {r:4, stroke:'#FFFFFF', 'stroke-width':2}, svg);
+        dots[k].setAttribute('cx', xs[i]); dots[k].setAttribute('cy', p.y);
+        dots[k].setAttribute('fill', p.color); dots[k].setAttribute('visibility', 'visible');
+      });
+      for(let k = (r.points || []).length; k < dots.length; k++) dots[k].setAttribute('visibility', 'hidden');
+      placeTooltip(tooltip, svg, xs[i], r.anchorY, r.html);
+    }
+    function hide(){
+      guide.setAttribute('visibility', 'hidden');
+      dots.forEach(d => d.setAttribute('visibility', 'hidden'));
+      tooltip.classList.remove('visible');
+    }
+    // Affectation directe : un nouveau rendu remplace les gestionnaires au lieu de les empiler
+    svg.onpointermove = e => show(e.clientX);
+    svg.onpointerdown = e => show(e.clientX);
+    svg.onpointerleave = e => { if(e.pointerType !== 'touch') hide(); };
+    svg._hideHover = hide;
+  }
+  function placeTooltip(tt, svg, x, y, html){
+    tt.innerHTML = html;
+    tt.classList.add('visible');
+    const rect = svg.getBoundingClientRect();
+    const vb = svg.viewBox.baseVal;
+    const px = x * rect.width / vb.width;
+    const py = y * rect.height / vb.height;
+    const tw = tt.offsetWidth, th = tt.offsetHeight;
+    const left = Math.min(Math.max(px - tw / 2, 0), Math.max(0, rect.width - tw));
+    let top = py - th - 12;
+    if(top < -10) top = py + 14;
+    tt.style.left = (svg.offsetLeft + left) + 'px';
+    tt.style.top = (svg.offsetTop + top) + 'px';
+  }
+  // Toucher en dehors d'un graphe referme les infobulles ouvertes au doigt
+  document.addEventListener('pointerdown', e => {
+    if(e.target.closest && e.target.closest('.chart-wrap svg')) return;
+    document.querySelectorAll('.chart-wrap svg').forEach(s => s._hideHover && s._hideHover());
+  });
+
+  // Redessine les graphes au redimensionnement (rotation mobile, fenêtre)
+  const redraws = new Map();
+  function draw(id, fn){ redraws.set(id, fn); fn(); }
+  let resizeTimer = null, lastWidth = window.innerWidth;
+  window.addEventListener('resize', () => {
+    if(window.innerWidth === lastWidth) return;
+    lastWidth = window.innerWidth;
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => redraws.forEach(fn => fn()), 150);
+  });
+
+  // ---------- héros : courbe au quart d'heure (jour) ou moyennes journalières ----------
+  function renderHeroChart(points, mode, nowT){
+    const svg = $('heroChart'), tooltip = $('heroTooltip');
     tooltip.classList.remove('visible');
-
+    const {w, h} = setupSvg(svg);
     if(points.length < 2) return;
+    const padL = 44, padR = 10, padT = 12, padB = 24;
+    const values = points.map(p => p.v);
+    const ticks = niceTicks(Math.min(0, ...values), Math.max(...values), 4);
+    const min = Math.min(ticks[0], ...values), max = Math.max(ticks[ticks.length - 1], ...values);
+    const t0 = points[0].t, t1 = points[points.length - 1].t;
+    const x = t => padL + (t - t0) / ((t1 - t0) || 1) * (w - padL - padR);
+    const y = v => padT + (1 - (v - min) / ((max - min) || 1)) * (h - padT - padB);
+    const yBase = y(Math.max(min, Math.min(0, max)));
 
-    const values = points.map(p=>p.v);
-    const min = Math.min(...values, 0);
-    const max = Math.max(...values);
-    const range = (max - min) || 1;
+    drawYAxis(svg, ticks, y, padL, w - padR);
 
-    function xPos(i){ return padLeft + (i/(points.length-1)) * plotW; }
-    function yPos(v){ return padTop + (1 - (v-min)/range) * plotH; }
+    const labels = [];
+    if(mode === 'day'){
+      points.forEach(p => { if(fmtTime(p.t).endsWith(':00') && (+fmtTime(p.t).slice(0, 2)) % 3 === 0) labels.push({x:x(p.t), text:fmtTime(p.t)}); });
+    } else {
+      const step = Math.max(1, Math.round(points.length / 8));
+      points.forEach((p, i) => { if(i % step === 0 || i === points.length - 1) labels.push({x:x(p.t), text:fmtDay(p.day, {day:'numeric', month:'short'})}); });
+    }
+    drawXLabels(svg, labels, h);
 
-    const ns = 'http://www.w3.org/2000/svg';
+    const defs = el('defs', {}, svg);
+    defs.innerHTML = '<linearGradient id="heroGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#E8871E" stop-opacity="0.28"/><stop offset="100%" stop-color="#E8871E" stop-opacity="0"/></linearGradient>';
 
-    // ---- axe Y : min, zéro (si applicable), max ----
-    const yTicks = [max, min];
-    if(min < 0 && max > 0) yTicks.push(0);
-    yTicks.forEach(v=>{
-      const y = yPos(v);
-      const line = document.createElementNS(ns,'line');
-      line.setAttribute('x1', padLeft); line.setAttribute('x2', w - padRight);
-      line.setAttribute('y1', y); line.setAttribute('y2', y);
-      line.setAttribute('stroke', v === 0 ? '#B9C6BC' : '#EDF2EE');
-      line.setAttribute('stroke-dasharray', v === 0 ? '4 4' : '2 4');
-      line.setAttribute('stroke-width','1');
-      svg.appendChild(line);
-
-      const label = document.createElementNS(ns,'text');
-      label.setAttribute('x', padLeft - 8);
-      label.setAttribute('y', y + 3);
-      label.setAttribute('text-anchor','end');
-      label.setAttribute('class','axis-label');
-      label.textContent = Math.round(v);
-      svg.appendChild(label);
+    // Courbe en escalier pour le jour (un prix fixe par quart d'heure), lissée sinon
+    let line = '';
+    points.forEach((p, i) => {
+      const px = x(p.t).toFixed(1), py = y(p.v).toFixed(1);
+      if(i === 0) line += `M${px},${py}`;
+      else if(mode === 'day') line += `H${px}V${py}`;
+      else line += `L${px},${py}`;
     });
+    el('path', {d: line + `V${yBase.toFixed(1)}H${x(t0).toFixed(1)}Z`, fill:'url(#heroGrad)'}, svg);
+    el('path', {d: line, fill:'none', stroke:'#E8871E', 'stroke-width':2, 'stroke-linejoin':'round'}, svg);
 
-    // ---- axe X : heures (jour) ou dates (semaine / mois) ----
-    const targetLabels = granularity === 'day' ? 8 : Math.min(points.length, 10);
-    const step = Math.max(1, Math.round(points.length / targetLabels));
-    points.forEach((p,i)=>{
-      if(i % step !== 0 && i !== points.length - 1) return;
-      const x = xPos(i);
-      const label = document.createElementNS(ns,'text');
-      label.setAttribute('x', x);
-      label.setAttribute('y', h - 6);
-      label.setAttribute('text-anchor', i === points.length-1 ? 'end' : 'middle');
-      label.setAttribute('class','axis-label');
-      const d = new Date(p.t * 1000);
-      label.textContent = granularity === 'day'
-        ? d.toLocaleTimeString('fr-BE', {hour:'2-digit', minute:'2-digit'})
-        : d.toLocaleDateString('fr-BE', {day:'numeric', month:'short'});
-      svg.appendChild(label);
-    });
-
-    // ---- courbe ----
-    let linePath = '';
-    points.forEach((p,i)=>{
-      const x = xPos(i), y = yPos(p.v);
-      linePath += (i===0 ? 'M' : 'L') + x.toFixed(2) + ',' + y.toFixed(2) + ' ';
-    });
-    linePath = linePath.trim();
-
-    const defs = document.createElementNS(ns,'defs');
-    defs.innerHTML = `<linearGradient id="heroGrad" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#E8871E" stop-opacity="0.35"/>
-      <stop offset="100%" stop-color="#E8871E" stop-opacity="0"/>
-    </linearGradient>`;
-    svg.appendChild(defs);
-
-    const areaPath = linePath + ` L${xPos(points.length-1).toFixed(2)},${(padTop+plotH).toFixed(2)} L${padLeft.toFixed(2)},${(padTop+plotH).toFixed(2)} Z`;
-    const area = document.createElementNS(ns,'path');
-    area.setAttribute('d', areaPath);
-    area.setAttribute('fill', 'url(#heroGrad)');
-    area.setAttribute('opacity','0.5');
-    svg.appendChild(area);
-
-    const path = document.createElementNS(ns,'path');
-    path.setAttribute('d', linePath);
-    path.setAttribute('fill','none');
-    path.setAttribute('stroke','#E8871E');
-    path.setAttribute('stroke-width','2');
-    path.setAttribute('stroke-linejoin','round');
-    path.setAttribute('stroke-linecap','round');
-    svg.appendChild(path);
-
-    // ---- segments à prix négatif, en rouge ----
-    if(values.some(v => v < 0)){
-      let seg = [], segs = [];
-      values.forEach((v,i)=>{
-        if(v < 0){ seg.push(i); }
-        else { if(seg.length>1) segs.push(seg); seg = []; }
-      });
-      if(seg.length>1) segs.push(seg);
-      segs.forEach(idxs=>{
-        let d = '';
-        idxs.forEach((i,k)=>{
-          const x = xPos(i), y = yPos(values[i]);
-          d += (k===0 ? 'M' : 'L') + x.toFixed(2) + ',' + y.toFixed(2) + ' ';
-        });
-        const negPath = document.createElementNS(ns,'path');
-        negPath.setAttribute('d', d.trim());
-        negPath.setAttribute('fill','none');
-        negPath.setAttribute('stroke','#D64545');
-        negPath.setAttribute('stroke-width','2.5');
-        svg.appendChild(negPath);
-      });
+    // Segments sous zéro en rouge
+    for(let i = 0; i < points.length; i++){
+      if(points[i].v >= 0) continue;
+      const xa = x(points[i].t), xb = i < points.length - 1 ? x(points[i + 1].t) : xa;
+      el('line', {x1:xa, x2:Math.max(xb, xa + 1), y1:y(points[i].v), y2:y(points[i].v), stroke:'#D64545', 'stroke-width':2.6}, svg);
     }
 
-    // ---- interactivité : ligne de repère + point + infobulle au survol ----
-    const guideLine = document.createElementNS(ns,'line');
-    guideLine.setAttribute('y1', padTop);
-    guideLine.setAttribute('y2', padTop + plotH);
-    guideLine.setAttribute('stroke', '#8FA096');
-    guideLine.setAttribute('stroke-width','1');
-    guideLine.style.display = 'none';
-    svg.appendChild(guideLine);
-
-    const dot = document.createElementNS(ns,'circle');
-    dot.setAttribute('r', 4);
-    dot.setAttribute('fill', '#E8871E');
-    dot.setAttribute('stroke', '#FFFFFF');
-    dot.setAttribute('stroke-width','2');
-    dot.style.display = 'none';
-    svg.appendChild(dot);
-
-    const overlay = document.createElementNS(ns,'rect');
-    overlay.setAttribute('x', padLeft);
-    overlay.setAttribute('y', padTop);
-    overlay.setAttribute('width', plotW);
-    overlay.setAttribute('height', plotH);
-    overlay.setAttribute('fill', 'transparent');
-    overlay.style.cursor = 'crosshair';
-    svg.appendChild(overlay);
-
-    function updateAt(clientX, clientY){
-      const rect = svg.getBoundingClientRect();
-      const scaleX = w / rect.width;
-      const mx = (clientX - rect.left) * scaleX;
-      let idx = Math.round((mx - padLeft) / plotW * (points.length - 1));
-      idx = Math.max(0, Math.min(points.length - 1, idx));
-      const p = points[idx];
-      const x = xPos(idx), y = yPos(p.v);
-
-      guideLine.setAttribute('x1', x); guideLine.setAttribute('x2', x);
-      guideLine.style.display = 'block';
-      dot.setAttribute('cx', x); dot.setAttribute('cy', y);
-      dot.style.display = 'block';
-
-      const d = new Date(p.t * 1000);
-      const timeStr = granularity === 'day'
-        ? d.toLocaleTimeString('fr-BE', {hour:'2-digit', minute:'2-digit'})
-        : d.toLocaleDateString('fr-BE', {weekday:'short', day:'numeric', month:'short'});
-
-      tooltip.innerHTML = `<div class="t-time">${timeStr}</div><div class="t-price">${fmtEUR(p.v)} €/MWh</div>`;
-      tooltip.classList.add('visible');
-
-      const px = (x / w) * rect.width;
-      const py = (y / h) * rect.height;
-      tooltip.style.left = px + 'px';
-      tooltip.style.top = py + 'px';
+    // Repère "maintenant"
+    if(nowT && nowT >= t0 && nowT <= t1 + 900){
+      const nx = x(Math.min(nowT, t1));
+      el('line', {x1:nx, x2:nx, y1:padT, y2:h - padB, stroke:'#16241C', 'stroke-width':1, opacity:.35}, svg);
+      const lbl = el('text', {x:nx + 5, y:padT + 9, class:'axis-label', fill:'#16241C'}, svg);
+      lbl.textContent = 'maintenant';
     }
 
-    function onLeave(){
-      guideLine.style.display = 'none';
-      dot.style.display = 'none';
-      tooltip.classList.remove('visible');
-    }
-
-    svg.addEventListener('mousemove', (e)=> updateAt(e.clientX, e.clientY));
-    svg.addEventListener('mouseleave', onLeave);
-    svg.addEventListener('touchmove', (e)=>{
-      if(e.touches[0]){ updateAt(e.touches[0].clientX, e.touches[0].clientY); e.preventDefault(); }
-    }, {passive:false});
-    svg.addEventListener('touchend', onLeave);
+    attachHover(svg, tooltip, points.map(p => x(p.t)), i => {
+      const p = points[i];
+      const when = mode === 'day'
+        ? fmtTime(p.t) + ' à ' + fmtTime(p.t + 900)
+        : fmtDay(p.day, {weekday:'short', day:'numeric', month:'short'});
+      return {
+        anchorY: y(p.v),
+        points: [{y: y(p.v), color: p.v < 0 ? '#D64545' : '#E8871E'}],
+        html: `<div class="t-time">${when}</div><div class="t-price">${fmtEUR(p.v)} €/MWh</div>` +
+              (mode === 'day' ? '' : `<div class="t-sub">Moyenne journalière</div>`)
+      };
+    }, padT, h - padB);
   }
 
+  // ---------- tendance : amplitude, moyenne et heures négatives par jour ----------
   function renderTrendChart(days){
-    // days: [{date, avg, min, max, negHours}]
-    const svg = document.getElementById('trendChart');
-    document.getElementById('trendLoading').style.display = 'none';
-    svg.style.display = 'block';
+    const svg = $('trendChart'), tooltip = $('trendTooltip');
+    $('trendLoading').style.display = 'none';
+    const {w, h} = setupSvg(svg);
+    if(!days.length) return;
+    const padL = 44, padR = 6, padT = 10, padB = 36;
+    const ticks = niceTicks(Math.min(0, ...days.map(d => d.min)), Math.max(...days.map(d => d.max)), 4);
+    const min = Math.min(ticks[0], ...days.map(d => d.min)), max = Math.max(ticks[ticks.length - 1], ...days.map(d => d.max));
+    const y = v => padT + (1 - (v - min) / ((max - min) || 1)) * (h - padT - padB);
+    const slot = (w - padL - padR) / days.length;
+    const xc = i => padL + (i + 0.5) * slot;
+    const barW = Math.max(1.5, Math.min(14, slot * 0.7));
 
-    const w = 1100, h = 220;
-    svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
-    svg.innerHTML = '';
-    const ns = 'http://www.w3.org/2000/svg';
-
-    const allMin = Math.min(...days.map(d=>d.min));
-    const allMax = Math.max(...days.map(d=>d.max));
-    const range = (allMax - allMin) || 1;
-    const n = days.length;
-    const barW = Math.max(2, w/n - 2);
-
-    function y(v){ return 12 + (1 - (v-allMin)/range) * (h-40); }
-
-    // zero baseline
-    if(allMin < 0){
-      const zeroLine = document.createElementNS(ns,'line');
-      zeroLine.setAttribute('x1',0); zeroLine.setAttribute('x2',w);
-      zeroLine.setAttribute('y1',y(0)); zeroLine.setAttribute('y2',y(0));
-      zeroLine.setAttribute('stroke','#B9C6BC');
-      zeroLine.setAttribute('stroke-dasharray','4 4');
-      svg.appendChild(zeroLine);
-    }
-
-    days.forEach((d,i)=>{
-      const x = i * (w/n);
-      // range bar (min-max)
-      const r = document.createElementNS(ns,'rect');
-      r.setAttribute('x', x);
-      r.setAttribute('y', y(d.max));
-      r.setAttribute('width', barW);
-      r.setAttribute('height', Math.max(1, y(d.min)-y(d.max)));
-      r.setAttribute('fill', '#D7E3DA');
-      r.setAttribute('rx', 1);
-      svg.appendChild(r);
+    drawYAxis(svg, ticks, y, padL, w - padR);
+    days.forEach((d, i) => {
+      el('rect', {x:xc(i) - barW / 2, y:y(d.max), width:barW, height:Math.max(1, y(d.min) - y(d.max)), fill:'#D7E3DA', rx:1}, svg);
     });
-
-    // average line on top
-    const avgPath = buildPath(days.map(d=>d.avg), w, h, allMin, allMax, 12);
-    const path = document.createElementNS(ns,'path');
-    path.setAttribute('d', avgPath);
-    path.setAttribute('fill','none');
-    path.setAttribute('stroke','#E8871E');
-    path.setAttribute('stroke-width','2');
-    path.setAttribute('stroke-linejoin','round');
-    svg.appendChild(path);
-
-    // negative-hour markers along bottom axis
-    days.forEach((d,i)=>{
-      if(d.negHours > 0){
-        const x = i*(w/n) + barW/2;
-        const c = document.createElementNS(ns,'circle');
-        c.setAttribute('cx', x);
-        c.setAttribute('cy', h-6);
-        c.setAttribute('r', Math.min(4, 1.5 + d.negHours*0.4));
-        c.setAttribute('fill', '#D64545');
-        c.setAttribute('opacity', 0.85);
-        svg.appendChild(c);
-      }
+    let path = '';
+    days.forEach((d, i) => { path += (i ? 'L' : 'M') + xc(i).toFixed(1) + ',' + y(d.avg).toFixed(1); });
+    el('path', {d:path, fill:'none', stroke:'#E8871E', 'stroke-width':2, 'stroke-linejoin':'round'}, svg);
+    days.forEach((d, i) => {
+      if(d.negHours > 0) el('circle', {cx:xc(i), cy:h - padB + 10, r:Math.min(4, 1.5 + d.negHours * 0.4), fill:'#D64545', opacity:.85}, svg);
     });
+    const step = Math.max(1, Math.round(days.length / 7));
+    drawXLabels(svg, days.map((d, i) => ({i, d})).filter(o => o.i % step === 0 || o.i === days.length - 1)
+      .map(o => ({x:xc(o.i), text:fmtDay(o.d.key, {day:'numeric', month:'short'})})), h);
 
-    // ---- survol : moyenne, amplitude et heures négatives au jour pointé ----
-    const tooltip = document.getElementById('trendTooltip');
-    const guideLine = addGuideLine(svg, ns, 4, h-20);
-    const dot = addDot(svg, ns, '#E8871E');
-    addHoverOverlay(svg, ns, 0, 0, w, h);
-
-    function onMove(clientX, clientY){
-      const rect = svg.getBoundingClientRect();
-      const scaleX = w / rect.width;
-      const mx = (clientX - rect.left) * scaleX;
-      let idx = Math.floor(mx / (w/n));
-      idx = Math.max(0, Math.min(n-1, idx));
-      const d = days[idx];
-      const x = idx*(w/n) + barW/2;
-      const yAvg = y(d.avg);
-
-      guideLine.setAttribute('x1', x); guideLine.setAttribute('x2', x);
-      guideLine.style.display = 'block';
-      dot.setAttribute('cx', x); dot.setAttribute('cy', yAvg);
-      dot.style.display = 'block';
-
-      const dateLabel = new Date(d.date).toLocaleDateString('fr-BE', {weekday:'short', day:'numeric', month:'short'});
-      const html = `<div class="t-time">${dateLabel}</div>` +
-        `<div class="t-price">${fmtEUR(d.avg)} €/MWh</div>` +
-        `<div class="t-time">Amplitude ${fmtEUR(d.min)} – ${fmtEUR(d.max)}${d.negHours>0 ? ' · ' + d.negHours.toFixed(1) + ' h < 0' : ''}</div>`;
-      positionTooltip(tooltip, svg, x, yAvg, w, h, html);
-    }
-    function onLeave(){
-      guideLine.style.display = 'none';
-      dot.style.display = 'none';
-      tooltip.classList.remove('visible');
-    }
-    wirePointerTracking(svg, onMove, onLeave);
+    attachHover(svg, tooltip, days.map((d, i) => xc(i)), i => {
+      const d = days[i];
+      return {
+        anchorY: y(d.max),
+        points: [{y:y(d.avg), color:'#E8871E'}],
+        html: `<div class="t-time">${fmtDay(d.key, {weekday:'long', day:'numeric', month:'short', year:'numeric'})}</div>` +
+              `<div class="t-price">${fmtEUR(d.avg)} €/MWh</div>` +
+              `<div class="t-sub">Min ${fmtEUR(d.min)} · max ${fmtEUR(d.max)}</div>` +
+              (d.negHours > 0 ? `<div class="t-sub" style="color:#D64545">${fmtHours(d.negHours)} h à prix négatif</div>` : '')
+      };
+    }, padT, h - padB);
   }
 
+  // ---------- histogramme des écarts journaliers ----------
   function renderHistogram(days){
-    const svg = document.getElementById('histChart');
-    const w = 1100, h = 180;
-    svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
-    svg.innerHTML = '';
-    const ns = 'http://www.w3.org/2000/svg';
-
-    const spreads = days.map(d => d.max - d.min).filter(v => !isNaN(v));
+    const svg = $('histChart'), tooltip = $('histTooltip');
+    const {w, h} = setupSvg(svg);
+    const spreads = days.map(d => d.max - d.min);
     if(spreads.length < 2) return;
-
-    const binCount = 12;
-    const min = Math.min(...spreads);
-    const max = Math.max(...spreads);
-    const range = (max - min) || 1;
-    const binWidth = range / binCount;
+    const binCount = Math.min(12, Math.max(4, Math.round(Math.sqrt(spreads.length) * 1.5)));
+    const min = Math.min(...spreads), max = Math.max(...spreads);
+    const binW = ((max - min) || 1) / binCount;
     const bins = new Array(binCount).fill(0);
-    spreads.forEach(v=>{
-      let idx = Math.floor((v - min) / binWidth);
-      if(idx >= binCount) idx = binCount - 1;
-      if(idx < 0) idx = 0;
-      bins[idx]++;
-    });
+    spreads.forEach(v => bins[Math.min(binCount - 1, Math.max(0, Math.floor((v - min) / binW)))]++);
     const maxCount = Math.max(...bins);
-    const barGap = 4;
-    const barW = w / binCount - barGap;
-
-    bins.forEach((count, i)=>{
-      const barH = maxCount > 0 ? (count / maxCount) * (h - 34) : 0;
-      const x = i * (w / binCount) + barGap/2;
-      const y = h - 24 - barH;
-      const r = document.createElementNS(ns,'rect');
-      r.setAttribute('x', x);
-      r.setAttribute('y', y);
-      r.setAttribute('width', Math.max(1, barW));
-      r.setAttribute('height', barH);
-      r.setAttribute('fill', '#E8871E');
-      r.setAttribute('opacity', '0.85');
-      r.setAttribute('rx', 2);
-      svg.appendChild(r);
-
-      if(count > 0){
-        const label = document.createElementNS(ns,'text');
-        label.setAttribute('x', x + barW/2);
-        label.setAttribute('y', y - 6);
-        label.setAttribute('text-anchor','middle');
-        label.setAttribute('fill', '#6E7B73');
-        label.setAttribute('font-size', '11');
-        label.setAttribute('font-family', 'Inter, sans-serif');
-        label.textContent = count;
-        svg.appendChild(label);
-      }
-
-      // étiquette de la borne basse de la tranche, une fois sur deux pour la lisibilité
-      if(i % 2 === 0){
-        const tick = document.createElementNS(ns,'text');
-        tick.setAttribute('x', x + barW/2);
-        tick.setAttribute('y', h - 6);
-        tick.setAttribute('text-anchor','middle');
-        tick.setAttribute('fill', '#6E7B73');
-        tick.setAttribute('font-size', '10');
-        tick.setAttribute('font-family', 'Inter, sans-serif');
-        tick.textContent = Math.round(min + i*binWidth);
-        svg.appendChild(tick);
-      }
+    const padT = 18, padB = 24;
+    const slot = w / binCount, barW = slot - 6;
+    const yTop = c => h - padB - (maxCount ? c / maxCount : 0) * (h - padT - padB);
+    bins.forEach((c, i) => {
+      const x = i * slot + 3;
+      el('rect', {x, y:yTop(c), width:Math.max(1, barW), height:h - padB - yTop(c), fill:'#E8871E', opacity:.85, rx:2}, svg);
+      if(c > 0){ const t = el('text', {x:x + barW / 2, y:yTop(c) - 5, 'text-anchor':'middle', class:'axis-label'}, svg); t.textContent = c; }
+      const t2 = el('text', {x:x + barW / 2, y:h - 6, 'text-anchor':'middle', class:'axis-label'}, svg);
+      t2.textContent = Math.round(min + i * binW) + '–' + Math.round(min + (i + 1) * binW);
+      if(slot < 64 && i % 2 === 1) t2.remove();
     });
-
-    // ---- survol : tranche d'écart et nombre de jours pointés ----
-    const tooltip = document.getElementById('histTooltip');
-    const dot = addDot(svg, ns, '#E8871E');
-    addHoverOverlay(svg, ns, 0, 0, w, h);
-
-    function onMove(clientX, clientY){
-      const rect = svg.getBoundingClientRect();
-      const scaleX = w / rect.width;
-      const mx = (clientX - rect.left) * scaleX;
-      let idx = Math.floor(mx / (w/binCount));
-      idx = Math.max(0, Math.min(binCount-1, idx));
-      const count = bins[idx];
-      const barH = maxCount > 0 ? (count / maxCount) * (h - 34) : 0;
-      const x = idx * (w/binCount) + barGap/2 + barW/2;
-      const yTop = h - 24 - barH;
-
-      dot.setAttribute('cx', x); dot.setAttribute('cy', yTop);
-      dot.style.display = 'block';
-
-      const lo = Math.round(min + idx*binWidth);
-      const hi = Math.round(min + (idx+1)*binWidth);
-      const html = `<div class="t-time">Écart de ${lo} à ${hi} €/MWh</div>` +
-        `<div class="t-price">${count} jour${count===1?'':'s'}</div>`;
-      positionTooltip(tooltip, svg, x, yTop, w, h, html);
-    }
-    function onLeave(){
-      dot.style.display = 'none';
-      tooltip.classList.remove('visible');
-    }
-    wirePointerTracking(svg, onMove, onLeave);
+    attachHover(svg, tooltip, bins.map((c, i) => i * slot + slot / 2), i => ({
+      anchorY: yTop(bins[i]),
+      noGuide: true,
+      points: [],
+      html: `<div class="t-time">Écart de ${Math.round(min + i * binW)} à ${Math.round(min + (i + 1) * binW)} €/MWh</div>` +
+            `<div class="t-price">${bins[i]} jour${bins[i] > 1 ? 's' : ''}</div>`
+    }), padT, h - padB);
   }
 
-  function groupByDay(seconds, values){
-    const byDay = new Map();
-    seconds.forEach((t,i)=>{
-      const day = new Date(t*1000).toISOString().slice(0,10);
-      if(!byDay.has(day)) byDay.set(day, []);
-      byDay.get(day).push(values[i]);
+  // ---------- mensuel : heures négatives (barres) + prix moyen (ligne) ----------
+  function renderMonthChart(months){
+    const svg = $('monthChart'), tooltip = $('monthTooltip');
+    $('monthLoading').style.display = 'none';
+    const {w, h} = setupSvg(svg);
+    if(!months.length) return;
+    const padL = 44, padR = 44, padT = 14, padB = 26;
+    const plotH = h - padT - padB;
+    const negTicks = niceTicks(0, Math.max(1, ...months.map(m => m.negHours)), 4);
+    const maxNeg = negTicks[negTicks.length - 1] || 1;
+    const avgTicks = niceTicks(Math.min(0, ...months.map(m => m.avg)), Math.max(...months.map(m => m.avg)), 4);
+    const minAvg = avgTicks[0], maxAvg = avgTicks[avgTicks.length - 1];
+    const yNeg = v => padT + (1 - v / maxNeg) * plotH;
+    const yAvg = v => padT + (1 - (v - minAvg) / ((maxAvg - minAvg) || 1)) * plotH;
+    const slot = (w - padL - padR) / 12; // 12 mois fixes : l'année en cours garde la même échelle
+    const xc = i => padL + (i + 0.5) * slot;
+    const barW = Math.max(6, slot * 0.55);
+
+    drawYAxis(svg, avgTicks, yAvg, padL, w - padR);
+    negTicks.forEach(v => {
+      const t = el('text', {x:w - padR + 8, y:yNeg(v) + 3.5, class:'axis-label', fill:'#D64545'}, svg);
+      t.textContent = Math.round(v) + ' h';
     });
+    months.forEach(m => {
+      const i = +m.key.slice(5, 7) - 1;
+      el('rect', {x:xc(i) - barW / 2, y:yNeg(m.negHours), width:barW, height:Math.max(0, padT + plotH - yNeg(m.negHours)), fill:'#D64545', opacity:.75, rx:2}, svg);
+    });
+    let path = '';
+    months.forEach((m, k) => { path += (k ? 'L' : 'M') + xc(+m.key.slice(5, 7) - 1).toFixed(1) + ',' + yAvg(m.avg).toFixed(1); });
+    el('path', {d:path, fill:'none', stroke:'#1F8A4C', 'stroke-width':2, 'stroke-linejoin':'round'}, svg);
+    months.forEach(m => el('circle', {cx:xc(+m.key.slice(5, 7) - 1), cy:yAvg(m.avg), r:3, fill:'#1F8A4C'}, svg));
+    const monthNames = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+    monthNames.forEach((n, i) => {
+      const t = el('text', {x:xc(i), y:h - 6, 'text-anchor':'middle', class:'axis-label'}, svg);
+      t.textContent = slot < 40 ? n.charAt(0).toUpperCase() : n;
+    });
+
+    attachHover(svg, tooltip, months.map(m => xc(+m.key.slice(5, 7) - 1)), k => {
+      const m = months[k];
+      return {
+        anchorY: Math.min(yAvg(m.avg), yNeg(m.negHours)),
+        points: [{y:yAvg(m.avg), color:'#1F8A4C'}, {y:yNeg(m.negHours), color:'#D64545'}],
+        html: `<div class="t-time">${fmtDay(m.key + '-15', {month:'long', year:'numeric'})}</div>` +
+              `<div class="t-price">${fmtEUR(m.avg)} €/MWh</div>` +
+              `<div class="t-sub" style="color:#D64545">${fmtHours(m.negHours)} h à prix négatif</div>`
+      };
+    }, padT, padT + plotH);
+  }
+
+  // ---------- fenêtre glissante 30 jours ----------
+  function rollingStats(days, win){
     const out = [];
-    Array.from(byDay.keys()).sort().forEach(day=>{
-      const arr = byDay.get(day).filter(v=>v!==null && !isNaN(v));
-      if(arr.length===0) return;
-      const avg = arr.reduce((a,b)=>a+b,0)/arr.length;
-      const min = Math.min(...arr);
-      const max = Math.max(...arr);
-      const negHours = arr.filter(v=>v<0).length / 4; // quarter-hours -> hours
-      out.push({date: day, avg, min, max, negHours});
-    });
-    return out;
-  }
-
-  // ---------- regroupement mensuel (prix négatifs + prix moyen) ----------
-  function computeMonthStats(seconds, prices){
-    const byMonth = new Map();
-    seconds.forEach((t,i)=>{
-      const d = new Date(t*1000);
-      const key = d.getUTCFullYear() + '-' + String(d.getUTCMonth()+1).padStart(2,'0');
-      if(!byMonth.has(key)) byMonth.set(key, []);
-      if(prices[i] !== null && !isNaN(prices[i])) byMonth.get(key).push(prices[i]);
-    });
-    const out = [];
-    Array.from(byMonth.keys()).sort().forEach(key=>{
-      const arr = byMonth.get(key);
-      if(!arr.length) return;
-      const avg = arr.reduce((a,b)=>a+b,0)/arr.length;
-      const negCount = arr.filter(v=>v<0).length; // quarts d'heure
-      out.push({month: key, avg, negCount});
-    });
-    return out;
-  }
-
-  function renderMonthChart(stats){
-    const svg = document.getElementById('monthChart');
-    document.getElementById('monthLoading').style.display = 'none';
-    svg.style.display = 'block';
-    const w = 1100, h = 220;
-    svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
-    svg.innerHTML = '';
-    const ns = 'http://www.w3.org/2000/svg';
-    const n = stats.length;
-    if(n < 1) return;
-
-    const padTop = 14, padBottom = 28;
-    const plotH = h - padTop - padBottom;
-    const maxNeg = Math.max(1, ...stats.map(s=>s.negCount));
-    const minAvg = Math.min(0, ...stats.map(s=>s.avg));
-    const maxAvg = Math.max(...stats.map(s=>s.avg));
-    const avgRange = (maxAvg - minAvg) || 1;
-    const slot = w / n;
-    const barW = Math.max(6, slot - 10);
-
-    function yBar(v){ return padTop + (1 - v/maxNeg) * plotH; }
-    function yLine(v){ return padTop + (1 - (v-minAvg)/avgRange) * plotH; }
-    function xCenter(i){ return i*slot + slot/2; }
-
-    stats.forEach((s,i)=>{
-      const xC = xCenter(i);
-      const r = document.createElementNS(ns,'rect');
-      r.setAttribute('x', (xC - barW/2).toFixed(2));
-      r.setAttribute('y', yBar(s.negCount).toFixed(2));
-      r.setAttribute('width', barW);
-      r.setAttribute('height', Math.max(0, (padTop+plotH) - yBar(s.negCount)).toFixed(2));
-      r.setAttribute('fill', '#D64545');
-      r.setAttribute('opacity', '0.75');
-      r.setAttribute('rx', 2);
-      svg.appendChild(r);
-
-      const lbl = document.createElementNS(ns,'text');
-      lbl.setAttribute('x', xC);
-      lbl.setAttribute('y', h - 8);
-      lbl.setAttribute('text-anchor','middle');
-      lbl.setAttribute('class','axis-label');
-      const mD = new Date(s.month + '-01T00:00:00Z');
-      lbl.textContent = mD.toLocaleDateString('fr-BE', {month:'short'});
-      svg.appendChild(lbl);
-    });
-
-    let d = '';
-    stats.forEach((s,i)=>{
-      const x = xCenter(i), y = yLine(s.avg);
-      d += (i===0 ? 'M' : 'L') + x.toFixed(2) + ',' + y.toFixed(2) + ' ';
-    });
-    const path = document.createElementNS(ns,'path');
-    path.setAttribute('d', d.trim());
-    path.setAttribute('fill','none');
-    path.setAttribute('stroke','#1F8A4C');
-    path.setAttribute('stroke-width','2');
-    path.setAttribute('stroke-linejoin','round');
-    svg.appendChild(path);
-
-    stats.forEach((s,i)=>{
-      const c = document.createElementNS(ns,'circle');
-      c.setAttribute('cx', xCenter(i));
-      c.setAttribute('cy', yLine(s.avg));
-      c.setAttribute('r', 3);
-      c.setAttribute('fill', '#1F8A4C');
-      svg.appendChild(c);
-    });
-
-    // ---- survol : mois pointé, quarts d'heure négatifs et prix moyen ----
-    const tooltip = document.getElementById('monthTooltip');
-    const guideLine = addGuideLine(svg, ns, padTop, padTop+plotH);
-    const dotAvg = addDot(svg, ns, '#1F8A4C');
-    const dotNeg = addDot(svg, ns, '#D64545');
-    addHoverOverlay(svg, ns, 0, 0, w, h);
-
-    function onMove(clientX, clientY){
-      const rect = svg.getBoundingClientRect();
-      const scaleX = w / rect.width;
-      const mx = (clientX - rect.left) * scaleX;
-      let idx = Math.floor(mx / slot);
-      idx = Math.max(0, Math.min(n-1, idx));
-      const s = stats[idx];
-      const x = xCenter(idx);
-      const yA = yLine(s.avg), yN = yBar(s.negCount);
-
-      guideLine.setAttribute('x1', x); guideLine.setAttribute('x2', x);
-      guideLine.style.display = 'block';
-      dotAvg.setAttribute('cx', x); dotAvg.setAttribute('cy', yA); dotAvg.style.display = 'block';
-      dotNeg.setAttribute('cx', x); dotNeg.setAttribute('cy', yN); dotNeg.style.display = 'block';
-
-      const monthLabel = new Date(s.month + '-01T00:00:00Z').toLocaleDateString('fr-BE', {month:'long', year:'numeric'});
-      const html = `<div class="t-time">${monthLabel}</div>` +
-        `<div class="t-price">${fmtEUR(s.avg)} €/MWh</div>` +
-        `<div class="t-time">${s.negCount} quart${s.negCount===1?'':'s'} d'heure à prix négatif</div>`;
-      positionTooltip(tooltip, svg, x, yA, w, h, html);
-    }
-    function onLeave(){
-      guideLine.style.display = 'none';
-      dotAvg.style.display = 'none';
-      dotNeg.style.display = 'none';
-      tooltip.classList.remove('visible');
-    }
-    wirePointerTracking(svg, onMove, onLeave);
-  }
-
-  // ---------- moyenne mobile 30 jours (écart min-max + moyenne) ----------
-  function rollingStats(dayStats, windowSize){
-    const out = [];
-    for(let i=0; i<dayStats.length; i++){
-      const start = Math.max(0, i - windowSize + 1);
-      const slice = dayStats.slice(start, i+1);
-      const avg = slice.reduce((a,d)=>a+d.avg,0)/slice.length;
-      const min = Math.min(...slice.map(d=>d.min));
-      const max = Math.max(...slice.map(d=>d.max));
-      out.push({date: dayStats[i].date, avg, min, max});
+    for(let i = win - 1; i < days.length; i++){
+      const slice = days.slice(i - win + 1, i + 1);
+      out.push({
+        key: days[i].key,
+        avg: slice.reduce((a, d) => a + d.avg, 0) / slice.length,
+        min: slice.reduce((a, d) => a + d.min, 0) / slice.length,
+        max: slice.reduce((a, d) => a + d.max, 0) / slice.length
+      });
     }
     return out;
   }
-
   function renderRollingChart(rolled){
-    const svg = document.getElementById('rollingChart');
-    document.getElementById('rollingLoading').style.display = 'none';
-    svg.style.display = 'block';
-    const w = 1100, h = 220;
-    svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
-    svg.innerHTML = '';
-    const ns = 'http://www.w3.org/2000/svg';
+    const svg = $('rollingChart'), tooltip = $('rollingTooltip');
+    $('rollingLoading').style.display = 'none';
+    const {w, h} = setupSvg(svg);
     const n = rolled.length;
     if(n < 2) return;
+    const padL = 44, padR = 10, padT = 10, padB = 24;
+    const ticks = niceTicks(Math.min(0, ...rolled.map(d => d.min)), Math.max(...rolled.map(d => d.max)), 4);
+    const min = ticks[0], max = ticks[ticks.length - 1];
+    const x = i => padL + i / (n - 1) * (w - padL - padR);
+    const y = v => padT + (1 - (v - min) / ((max - min) || 1)) * (h - padT - padB);
+    drawYAxis(svg, ticks, y, padL, w - padR);
+    let band = '';
+    rolled.forEach((d, i) => { band += (i ? 'L' : 'M') + x(i).toFixed(1) + ',' + y(d.max).toFixed(1); });
+    for(let i = n - 1; i >= 0; i--) band += 'L' + x(i).toFixed(1) + ',' + y(rolled[i].min).toFixed(1);
+    el('path', {d:band + 'Z', fill:'#D7E3DA', opacity:.75}, svg);
+    let line = '';
+    rolled.forEach((d, i) => { line += (i ? 'L' : 'M') + x(i).toFixed(1) + ',' + y(d.avg).toFixed(1); });
+    el('path', {d:line, fill:'none', stroke:'#E8871E', 'stroke-width':2}, svg);
+    const labels = [];
+    rolled.forEach((d, i) => { if(d.key.slice(8) === '01') labels.push({x:x(i), text:fmtDay(d.key, {month:'short'})}); });
+    drawXLabels(svg, labels, h);
 
-    const allMin = Math.min(...rolled.map(d=>d.min));
-    const allMax = Math.max(...rolled.map(d=>d.max));
-    const range = (allMax - allMin) || 1;
-    function y(v){ return 12 + (1 - (v-allMin)/range) * (h-40); }
-
-    if(allMin < 0){
-      const zeroLine = document.createElementNS(ns,'line');
-      zeroLine.setAttribute('x1',0); zeroLine.setAttribute('x2',w);
-      zeroLine.setAttribute('y1',y(0)); zeroLine.setAttribute('y2',y(0));
-      zeroLine.setAttribute('stroke','#B9C6BC');
-      zeroLine.setAttribute('stroke-dasharray','4 4');
-      svg.appendChild(zeroLine);
-    }
-
-    let topPath = '', botPath = '';
-    rolled.forEach((d,i)=>{
-      const x = (i/(n-1)) * w;
-      topPath += (i===0 ? 'M' : 'L') + x.toFixed(2) + ',' + y(d.max).toFixed(2) + ' ';
-    });
-    for(let i=n-1; i>=0; i--){
-      const x = (i/(n-1)) * w;
-      botPath += 'L' + x.toFixed(2) + ',' + y(rolled[i].min).toFixed(2) + ' ';
-    }
-    const area = document.createElementNS(ns,'path');
-    area.setAttribute('d', topPath + botPath + 'Z');
-    area.setAttribute('fill', '#D7E3DA');
-    area.setAttribute('opacity','0.6');
-    svg.appendChild(area);
-
-    const avgPath = buildPath(rolled.map(d=>d.avg), w, h, allMin, allMax, 12);
-    const path = document.createElementNS(ns,'path');
-    path.setAttribute('d', avgPath);
-    path.setAttribute('fill','none');
-    path.setAttribute('stroke','#E8871E');
-    path.setAttribute('stroke-width','2');
-    svg.appendChild(path);
-
-    const targetLabels = 8;
-    const step = Math.max(1, Math.round(n/targetLabels));
-    rolled.forEach((d,i)=>{
-      if(i % step !== 0 && i !== n-1) return;
-      const x = (i/(n-1)) * w;
-      const lbl = document.createElementNS(ns,'text');
-      lbl.setAttribute('x', x);
-      lbl.setAttribute('y', h-6);
-      lbl.setAttribute('text-anchor', i===n-1 ? 'end' : 'middle');
-      lbl.setAttribute('class','axis-label');
-      lbl.textContent = new Date(d.date).toLocaleDateString('fr-BE', {day:'numeric', month:'short'});
-      svg.appendChild(lbl);
-    });
-
-    // ---- survol : moyenne et amplitude lissées au jour pointé ----
-    const tooltip = document.getElementById('rollingTooltip');
-    const guideLine = addGuideLine(svg, ns, 4, h-20);
-    const dot = addDot(svg, ns, '#E8871E');
-    addHoverOverlay(svg, ns, 0, 0, w, h);
-
-    function onMove(clientX, clientY){
-      const rect = svg.getBoundingClientRect();
-      const scaleX = w / rect.width;
-      const mx = (clientX - rect.left) * scaleX;
-      let idx = Math.round(mx / w * (n-1));
-      idx = Math.max(0, Math.min(n-1, idx));
-      const d = rolled[idx];
-      const x = (idx/(n-1)) * w;
-      const yAvg = y(d.avg);
-
-      guideLine.setAttribute('x1', x); guideLine.setAttribute('x2', x);
-      guideLine.style.display = 'block';
-      dot.setAttribute('cx', x); dot.setAttribute('cy', yAvg);
-      dot.style.display = 'block';
-
-      const dateLabel = new Date(d.date).toLocaleDateString('fr-BE', {weekday:'short', day:'numeric', month:'short', year:'numeric'});
-      const html = `<div class="t-time">${dateLabel}</div>` +
-        `<div class="t-price">${fmtEUR(d.avg)} €/MWh</div>` +
-        `<div class="t-time">Amplitude 30 j : ${fmtEUR(d.min)} – ${fmtEUR(d.max)}</div>`;
-      positionTooltip(tooltip, svg, x, yAvg, w, h, html);
-    }
-    function onLeave(){
-      guideLine.style.display = 'none';
-      dot.style.display = 'none';
-      tooltip.classList.remove('visible');
-    }
-    wirePointerTracking(svg, onMove, onLeave);
+    attachHover(svg, tooltip, rolled.map((d, i) => x(i)), i => {
+      const d = rolled[i];
+      return {
+        anchorY: y(d.max),
+        points: [{y:y(d.avg), color:'#E8871E'}],
+        html: `<div class="t-time">30 jours au ${fmtDay(d.key, {day:'numeric', month:'short', year:'numeric'})}</div>` +
+              `<div class="t-price">${fmtEUR(d.avg)} €/MWh</div>` +
+              `<div class="t-sub">Min moyen ${fmtEUR(d.min)} · max moyen ${fmtEUR(d.max)}</div>`
+      };
+    }, padT, h - padB);
   }
 
-  // ---------- analyse historique multi-années ----------
-  function computeYearStats(seconds, prices){
-    const valid = [];
-    seconds.forEach((t,i)=>{ if(prices[i]!==null && !isNaN(prices[i])) valid.push(prices[i]); });
-    if(!valid.length) return null;
-    const avgPrice = valid.reduce((a,b)=>a+b,0)/valid.length;
-    const negValues = valid.filter(v=>v<0);
-    const avgNegPrice = negValues.length ? negValues.reduce((a,b)=>a+b,0)/negValues.length : 0;
-    const totalNegHours = negValues.length / 4;
-    const dayStats = groupByDay(seconds, prices);
-    const avgDailySpread = dayStats.length ? dayStats.reduce((a,d)=>a+(d.max-d.min),0)/dayStats.length : 0;
-    return { avgPrice, avgNegPrice, totalNegHours, avgDailySpread };
-  }
-
-  function renderYearBars(svgId, yearData, color, valueFmt){
-    const svg = document.getElementById(svgId);
-    if(!svg) return;
-    const w = 500, h = 170;
-    svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
-    svg.innerHTML = '';
-    const ns = 'http://www.w3.org/2000/svg';
-    const n = yearData.length;
-    if(n < 1) return;
-
-    const maxV = Math.max(0, ...yearData.map(d=>d.value));
-    const minV = Math.min(0, ...yearData.map(d=>d.value));
-    const range = (maxV - minV) || 1;
-    const padTop = 20, padBottom = 22;
-    const plotH = h - padTop - padBottom;
-    const slot = w / n;
-    const barW = Math.max(14, slot - 18);
-
-    function y(v){ return padTop + (1 - (v-minV)/range) * plotH; }
+  // ---------- barres annuelles (analyse historique) ----------
+  function renderYearBars(svgId, data, color, valueFmt, unit){
+    const svg = $(svgId), tooltip = $(svgId.replace(/Chart$/, 'Tooltip'));
+    const {w, h} = setupSvg(svg);
+    const n = data.length;
+    if(!n) return;
+    const maxV = Math.max(0, ...data.map(d => d.value)), minV = Math.min(0, ...data.map(d => d.value));
+    const padT = 20, padB = 22;
+    const y = v => padT + (1 - (v - minV) / ((maxV - minV) || 1)) * (h - padT - padB);
+    const slot = w / n, barW = Math.max(14, Math.min(64, slot - 18));
     const zeroY = y(0);
-
-    yearData.forEach((d,i)=>{
-      const xC = i*slot + slot/2;
-      const barY = Math.min(zeroY, y(d.value));
-      const barH = Math.max(1, Math.abs(zeroY - y(d.value)));
-      const r = document.createElementNS(ns,'rect');
-      r.setAttribute('x', (xC - barW/2).toFixed(2));
-      r.setAttribute('y', barY.toFixed(2));
-      r.setAttribute('width', barW);
-      r.setAttribute('height', barH.toFixed(2));
-      r.setAttribute('fill', color);
-      r.setAttribute('rx', 2);
-      svg.appendChild(r);
-
-      const val = document.createElementNS(ns,'text');
-      val.setAttribute('x', xC);
-      val.setAttribute('y', Math.max(11, barY - 5));
-      val.setAttribute('text-anchor','middle');
-      val.setAttribute('class','axis-label');
-      val.textContent = valueFmt(d.value);
-      svg.appendChild(val);
-
-      const lbl = document.createElementNS(ns,'text');
-      lbl.setAttribute('x', xC);
-      lbl.setAttribute('y', h - 6);
-      lbl.setAttribute('text-anchor','middle');
-      lbl.setAttribute('class','axis-label');
-      lbl.textContent = d.year;
-      svg.appendChild(lbl);
+    data.forEach((d, i) => {
+      const xc = i * slot + slot / 2;
+      const top = Math.min(zeroY, y(d.value));
+      el('rect', {x:xc - barW / 2, y:top, width:barW, height:Math.max(1, Math.abs(zeroY - y(d.value))), fill:color, rx:2, opacity: d.partial ? .55 : 1}, svg);
+      const v = el('text', {x:xc, y:d.value >= 0 ? Math.max(11, top - 5) : Math.min(h - padB - 2, y(d.value) + 13), 'text-anchor':'middle', class:'axis-label'}, svg);
+      v.textContent = valueFmt(d.value);
+      const l = el('text', {x:xc, y:h - 6, 'text-anchor':'middle', class:'axis-label'}, svg);
+      l.textContent = d.year + (d.partial ? '*' : '');
     });
-
-    // ---- survol : valeur de l'année pointée ----
-    const tooltip = document.getElementById(svgId.replace(/Chart$/, 'Tooltip'));
-    if(tooltip){
-      const dot = addDot(svg, ns, color);
-      addHoverOverlay(svg, ns, 0, 0, w, h);
-
-      function onMove(clientX, clientY){
-        const rect = svg.getBoundingClientRect();
-        const scaleX = w / rect.width;
-        const mx = (clientX - rect.left) * scaleX;
-        let idx = Math.floor(mx / slot);
-        idx = Math.max(0, Math.min(n-1, idx));
-        const d = yearData[idx];
-        const xC = idx*slot + slot/2;
-        const yV = y(d.value);
-
-        dot.setAttribute('cx', xC); dot.setAttribute('cy', yV);
-        dot.style.display = 'block';
-
-        const html = `<div class="t-time">${d.year}</div><div class="t-price">${valueFmt(d.value)}</div>`;
-        positionTooltip(tooltip, svg, xC, yV, w, h, html);
-      }
-      function onLeave(){
-        dot.style.display = 'none';
-        tooltip.classList.remove('visible');
-      }
-      wirePointerTracking(svg, onMove, onLeave);
-    }
+    attachHover(svg, tooltip, data.map((d, i) => i * slot + slot / 2), i => ({
+      anchorY: y(Math.max(0, data[i].value)),
+      noGuide: true,
+      points: [],
+      html: `<div class="t-time">${data[i].year}${data[i].partial ? ' (année en cours)' : ''}</div><div class="t-price">${valueFmt(data[i].value)} ${unit}</div>`
+    }), padT, h - padB);
   }
 
-  async function loadHero(granularity){
-    granularity = granularity || 'day';
-    try{
-      // Ancré sur la fin de la période choisie dans les boutons/plage de dates ci-dessus
-      // (aujourd'hui par défaut), pour que le prix affiché corresponde à ce que l'utilisateur regarde.
-      const today = heroReferenceEnd;
-      const isCurrentToday = fmtDate(today) === fmtDate(new Date());
-      let start, end;
-      if(granularity === 'day'){
-        start = new Date(today.getTime() - 86400000*2);
-        end = today;
-      } else if(granularity === 'week'){
-        end = isCurrentToday ? new Date(today.getTime() - 86400000) : today;
-        start = new Date(end.getTime() - 6*86400000);
-      } else { // month
-        end = isCurrentToday ? new Date(today.getTime() - 86400000) : today;
-        start = new Date(end.getTime() - 29*86400000);
-      }
-
-      const priceData = await fetchPrice(fmtDate(start), fmtDate(end));
-      const seconds = priceData.unix_seconds;
-      const prices = priceData.price;
-
-      let points, shown, dateLabel, labelPrefix;
-
-      if(granularity === 'day'){
-        // isolate the most recent full day available
-        const lastDay = new Date(seconds[seconds.length-1]*1000).toISOString().slice(0,10);
-        const idxs = [];
-        seconds.forEach((t,i)=>{
-          if(new Date(t*1000).toISOString().slice(0,10) === lastDay) idxs.push(i);
-        });
-        points = idxs.length > 4
-          ? idxs.map(i => ({t: seconds[i], v: prices[i]}))
-          : seconds.map((t,i) => ({t, v: prices[i]}));
-        shown = points.map(p=>p.v);
-        dateLabel = new Date(lastDay).toLocaleDateString('fr-BE', {weekday:'long', day:'numeric', month:'long', year:'numeric'}) +
-          ' · résolution 15 minutes';
-        labelPrefix = isCurrentToday
-          ? "Prix day-ahead — aujourd'hui"
-          : 'Prix day-ahead — ' + new Date(lastDay).toLocaleDateString('fr-BE', {day:'numeric', month:'long', year:'numeric'});
-      } else {
-        const dayStats = groupByDay(seconds, prices);
-        points = dayStats.map(d => ({
-          t: Math.floor(new Date(d.date + 'T12:00:00Z').getTime() / 1000),
-          v: d.avg
-        }));
-        shown = prices.filter(v=>v!==null && !isNaN(v)); // extrêmes réels sur toute la période, au quart d'heure
-        const rangeLabel = start.toLocaleDateString('fr-BE',{day:'numeric',month:'short'}) +
-          ' – ' + end.toLocaleDateString('fr-BE',{day:'numeric',month:'short',year:'numeric'});
-        dateLabel = rangeLabel + ' · moyenne journalière, résolution quart d\'heure pour min/max';
-        labelPrefix = isCurrentToday
-          ? (granularity === 'week' ? 'Prix day-ahead — 7 derniers jours' : 'Prix day-ahead — 30 derniers jours')
-          : (granularity === 'week' ? 'Prix day-ahead — 7 jours' : 'Prix day-ahead — 30 jours');
-      }
-
-      renderHeroChart(points, granularity);
-
-      const min = Math.min(...shown);
-      const max = Math.max(...shown);
-      const avg = shown.reduce((a,b)=>a+b,0)/shown.length;
-      const neg = shown.filter(v=>v<0).length/4;
-      const current = points[points.length-1].v;
-
-      document.getElementById('heroLabel').textContent = labelPrefix;
-      document.getElementById('heroCurrentPrice').innerHTML = fmtEUR(current) + '<span>€/MWh</span>';
-      document.getElementById('heroMin').textContent = fmtEUR(min);
-      document.getElementById('heroMax').textContent = fmtEUR(max);
-      document.getElementById('heroAvg').textContent = fmtEUR(avg);
-      document.getElementById('heroNeg').textContent = neg.toFixed(1) + ' h';
-      document.getElementById('heroDateLabel').textContent = dateLabel;
-    }catch(e){
-      console.error(e);
-      showError("Impossible de charger le prix day-ahead. L'API energy-charts.info est peut-être temporairement indisponible. (" + e.message + ")");
-    }
+  // =====================================================================
+  //  Erreurs : un seul bandeau, un bouton Réessayer qui relance ce qui a échoué
+  // =====================================================================
+  const failures = new Map();
+  function reportError(key, err, retry){
+    console.error('[EMM]', key, err);
+    failures.set(key, {err, retry});
+    renderErrors();
   }
-
-  async function loadPeriod(days, skipHeroSync){
-    periodLoading = true;
-    document.querySelectorAll('.period-btn').forEach(b=> b.style.opacity = '0.5');
-    document.getElementById('trendLoading').style.display = 'block';
-    document.getElementById('trendChart').style.display = 'none';
-    errorBox.style.display = 'none';
-
-    try{
-      const today = new Date();
-      let start, end;
-      if(days && typeof days === 'object'){
-        // plage précise choisie par l'utilisateur
-        start = days.start;
-        end = days.end;
-      } else {
-        end = new Date(today.getTime() - 86400000); // yesterday, avoid partial current day
-        if(days === 'ytd'){
-          start = new Date(Date.UTC(today.getUTCFullYear(),0,1));
-        } else {
-          start = new Date(end.getTime() - (days-1)*86400000);
-        }
-      }
-      const startStr = fmtDate(start);
-      const endStr = fmtDate(end);
-
-      const [priceData, solarData] = await Promise.all([
-        fetchPrice(startStr, endStr),
-        fetchSolar(startStr, endStr)
-      ]);
-
-      const seconds = priceData.unix_seconds;
-      const prices = priceData.price;
-
-      // ---- KPI: average price ----
-      const validPrices = prices.filter(v=>v!==null && !isNaN(v));
-      const avgPrice = validPrices.reduce((a,b)=>a+b,0)/validPrices.length;
-
-      // ---- KPI: negative hours ----
-      const negCount = validPrices.filter(v=>v<0).length;
-      const negHours = negCount/4;
-
-      // ---- daily grouping for trend chart + spread ----
-      const dayStats = groupByDay(seconds, prices);
-      const avgSpread = dayStats.reduce((a,d)=>a+(d.max-d.min),0)/dayStats.length;
-
-      document.getElementById('kpiAvg').innerHTML = fmtEUR(avgPrice) + ' <small>€/MWh</small>';
-      document.getElementById('kpiNegHours').innerHTML = Math.round(negHours) + ' <small>h</small>';
-      document.getElementById('kpiSpread').innerHTML = fmtEUR(avgSpread) + ' <small>€/MWh</small>';
-
-      // ---- PV capture price + curtailment value ----
-      if(solarData.solar && solarData.solar.length){
-        const aligned = alignSeries(seconds, prices, solarData.unix_seconds, solarData.solar);
-        const totalGen = aligned.b.reduce((a,v)=>a+v,0);
-        if(totalGen > 0){
-          const weightedSum = aligned.a.reduce((sum,p,i)=> sum + p*aligned.b[i], 0);
-          const capturePrice = weightedSum/totalGen;
-
-          let negWeightedSum = 0;
-          aligned.a.forEach((p,i)=>{
-            if(p<0) negWeightedSum += p*aligned.b[i];
-          });
-          const curtailmentValue = -negWeightedSum/totalGen;
-
-          document.getElementById('kpiCapture').innerHTML = fmtEUR(capturePrice) + ' <small>€/MWh</small>';
-          document.getElementById('kpiCurtailment').innerHTML = '+' + fmtEUR(curtailmentValue) + ' <small>€/MWh</small>';
-        } else {
-          document.getElementById('kpiCapture').textContent = 'n/d';
-          document.getElementById('kpiCurtailment').textContent = 'n/d';
-        }
-      } else {
-        document.getElementById('kpiCapture').textContent = 'n/d';
-        document.getElementById('kpiCurtailment').textContent = 'n/d';
-      }
-
-      renderTrendChart(dayStats);
-      renderHistogram(dayStats);
-
-      const rangeLabel = start.toLocaleDateString('fr-BE',{day:'numeric',month:'short',year:'numeric'}) +
-        ' – ' + end.toLocaleDateString('fr-BE',{day:'numeric',month:'short',year:'numeric'});
-      document.getElementById('trendRangeLabel').textContent = rangeLabel;
-
-      // Le bloc "Prix day-ahead" en haut de page se recale sur la fin de cette période,
-      // pour que le chiffre affiché corresponde à la période choisie ci-dessus (sauf au
-      // tout premier chargement de la page, qui doit rester sur le prix du jour en direct).
-      if(!skipHeroSync){
-        heroReferenceEnd = end;
-        refreshHeroForPeriod();
-      }
-
-      document.getElementById('lastUpdate').textContent =
-        'Actualisé le ' + today.toLocaleDateString('fr-BE',{day:'numeric',month:'long',year:'numeric'}) +
-        ' à ' + today.toLocaleTimeString('fr-BE',{hour:'2-digit',minute:'2-digit'});
-
-      if(priceData.license_info){
-        document.getElementById('footerLicense').textContent = 'Licence des données : ' + priceData.license_info;
-      }
-
-    }catch(e){
-      console.error(e);
-      document.getElementById('trendLoading').style.display = 'block';
-      document.getElementById('trendLoading').textContent = 'Données indisponibles pour le moment.';
-      showError("Le chargement des données a échoué (API indisponible ou blocage réseau). Réessayez dans quelques instants. (" + e.message + ")");
-    } finally {
-      periodLoading = false;
-      document.querySelectorAll('.period-btn').forEach(b=> b.style.opacity = '1');
-    }
+  function clearError(key){ if(failures.delete(key)) renderErrors(); }
+  function renderErrors(){
+    const box = $('errorBox');
+    if(!failures.size){ box.hidden = true; return; }
+    const saturated = [...failures.values()].some(f => f.err && f.err.status === 429);
+    $('errorText').textContent = saturated
+      ? "Le serveur de données est momentanément saturé : certaines données n'ont pas pu être chargées."
+      : "Certaines données n'ont pas pu être chargées. Vérifiez votre connexion.";
+    box.title = [...failures.values()].map(f => f.err && f.err.message).join(' | ');
+    box.hidden = false;
   }
-
-  // ---------- controls ----------
-  // Un clic pendant qu'un chargement est en cours ne doit pas être perdu : on retient le
-  // dernier choix de l'utilisateur (periodPending) et on l'applique dès que la requête en
-  // cours se termine, pour que le dernier bouton cliqué soit toujours celui qui s'affiche.
-  let periodLoading = false;
-  let periodPending = undefined; // undefined = rien en attente ; peut valoir null si on voulait coder "pas de valeur"
-
-  // Date de référence du bloc "Prix day-ahead" en haut de page : la fin de la période actuellement
-  // sélectionnée (aujourd'hui par défaut). Mise à jour par loadPeriod() à chaque changement de
-  // période ou de plage de dates, pour que ce chiffre reflète ce que l'utilisateur regarde.
-  let heroReferenceEnd = new Date();
-
-  function runPeriod(val){
-    loadPeriod(val).finally(()=>{
-      if(periodPending !== undefined){
-        const next = periodPending;
-        periodPending = undefined;
-        runPeriod(next);
-      }
-    });
-  }
-
-  document.getElementById('periodControls').addEventListener('click', (e)=>{
-    const btn = e.target.closest('.period-btn');
-    if(!btn) return;
-    document.querySelectorAll('.period-btn').forEach(b=>b.classList.remove('active'));
-    btn.classList.add('active');
-    const val = btn.dataset.days === 'ytd' ? 'ytd' : parseInt(btn.dataset.days,10);
-    if(periodLoading){ periodPending = val; return; }
-    runPeriod(val);
+  $('errorRetry').addEventListener('click', () => {
+    const retries = [...failures.values()].map(f => f.retry);
+    failures.clear();
+    renderErrors();
+    retries.forEach(fn => fn && fn());
   });
 
-  // ---------- plage de dates précise ----------
-  const dateFromEl = document.getElementById('dateFrom');
-  const dateToEl = document.getElementById('dateTo');
-  const todayForInputs = new Date();
-  const yesterdayForInputs = new Date(todayForInputs.getTime() - 86400000);
-  const monthAgoForInputs = new Date(yesterdayForInputs.getTime() - 29*86400000);
-  dateToEl.value = fmtDate(yesterdayForInputs);
-  dateFromEl.value = fmtDate(monthAgoForInputs);
-  dateFromEl.max = fmtDate(yesterdayForInputs);
-  dateToEl.max = fmtDate(yesterdayForInputs);
-
-  document.getElementById('applyRange').addEventListener('click', ()=>{
-    if(!dateFromEl.value || !dateToEl.value){
-      showError('Sélectionne une date de début et une date de fin.');
-      return;
-    }
-    const start = new Date(dateFromEl.value + 'T00:00:00Z');
-    const end = new Date(dateToEl.value + 'T00:00:00Z');
-    if(start > end){
-      showError('La date de début doit précéder la date de fin.');
-      return;
-    }
-    document.querySelectorAll('.period-btn').forEach(b=>b.classList.remove('active'));
-    if(periodLoading){ periodPending = {start, end}; return; }
-    runPeriod({start, end});
-  });
-
-  // ---------- hero granularity toggle (même logique de dernier-clic-gagnant) ----------
-  let heroLoading = false;
-  let heroPending = undefined;
-
-  function runHero(gran){
-    heroLoading = true;
-    loadHero(gran).finally(()=>{
-      heroLoading = false;
-      if(heroPending !== undefined){
-        const next = heroPending;
-        heroPending = undefined;
-        runHero(next);
-      }
-    });
-  }
-
-  // Rafraîchit le bloc "Prix day-ahead" avec la granularité actuellement affichée (Jour/Semaine/Mois),
-  // appelé après chaque changement de période en dessous pour garder les deux blocs synchronisés.
-  function refreshHeroForPeriod(){
-    const activeBtn = document.querySelector('#heroToggle button.active');
-    const gran = activeBtn ? activeBtn.dataset.gran : 'day';
-    if(heroLoading){ heroPending = gran; return; }
-    runHero(gran);
-  }
-
-  document.getElementById('heroToggle').addEventListener('click', (e)=>{
-    const btn = e.target.closest('button');
-    if(!btn) return;
-    document.querySelectorAll('#heroToggle button').forEach(b=>b.classList.remove('active'));
-    btn.classList.add('active');
-    const gran = btn.dataset.gran;
-    if(heroLoading){ heroPending = gran; return; }
-    runHero(gran);
-  });
-
-  // ---------- simulateur d'économies ----------
-  let simSolarOn = false;
-  document.querySelectorAll('.toggle-btn').forEach(btn=>{
-    btn.addEventListener('click', ()=>{
-      document.querySelectorAll('.toggle-btn').forEach(b=>b.classList.remove('active'));
-      btn.classList.add('active');
-      simSolarOn = btn.dataset.solar === 'oui';
-      document.getElementById('simKwcField').style.display = simSolarOn ? 'block' : 'none';
-    });
-  });
-
-  let simDataCache = null; // évite de retéléphoner l'API à chaque recalcul
-
-  async function fetchSimYearData(){
-    if(simDataCache) return simDataCache;
-    const end = new Date(Date.now() - 86400000);
-    const start = new Date(end.getTime() - 364*86400000);
-    const [priceData, solarData] = await Promise.all([
-      fetchPrice(fmtDate(start), fmtDate(end)),
-      fetchSolar(fmtDate(start), fmtDate(end))
-    ]);
-    simDataCache = { priceData, solarData };
-    return simDataCache;
-  }
-
-  // moyenne des N prix les plus bas / les plus hauts d'une journée (proxy réaliste pour une batterie qui cycle une fois par jour)
-  function dailyArbitrageSpread(seconds, prices, shiftFraction){
-    const byDay = new Map();
-    seconds.forEach((t,i)=>{
-      const day = new Date(t*1000).toISOString().slice(0,10);
-      if(!byDay.has(day)) byDay.set(day, []);
-      if(prices[i] !== null && !isNaN(prices[i])) byDay.get(day).push(prices[i]);
-    });
-    let totalSpread = 0, dayCount = 0;
-    byDay.forEach(arr=>{
-      if(arr.length < 8) return;
-      const sorted = [...arr].sort((a,b)=>a-b);
-      const n = Math.max(1, Math.round(arr.length * shiftFraction));
-      const low = sorted.slice(0, n);
-      const high = sorted.slice(-n);
-      const avgLow = low.reduce((a,b)=>a+b,0)/low.length;
-      const avgHigh = high.reduce((a,b)=>a+b,0)/high.length;
-      totalSpread += (avgHigh - avgLow);
-      dayCount++;
-    });
-    return dayCount > 0 ? totalSpread / dayCount : 0;
-  }
-
-  document.getElementById('simCalcBtn').addEventListener('click', async ()=>{
-    const conso = parseFloat(document.getElementById('simConso').value) || 0;
-    const prixActuel = parseFloat(document.getElementById('simPrix').value) || 0;
-    const kwc = simSolarOn ? (parseFloat(document.getElementById('simKwc').value) || 0) : 0;
-
-    if(conso <= 0 || prixActuel <= 0){
-      showError('Merci de renseigner une consommation et un prix actuel valides.');
-      return;
-    }
-
-    document.getElementById('simLoading').style.display = 'block';
-    document.getElementById('simResultWrap').style.display = 'none';
-    errorBox.style.display = 'none';
-
-    try{
-      const { priceData, solarData } = await fetchSimYearData();
-      const seconds = priceData.unix_seconds;
-      const prices = priceData.price;
-      const validPrices = prices.filter(v=>v!==null && !isNaN(v));
-      const avgPrice = validPrices.reduce((a,b)=>a+b,0)/validPrices.length; // €/MWh
-
-      const consoMWh = conso / 1000;
-      const costCurrent = conso * prixActuel; // €
-      const costVariable = consoMWh * avgPrice; // €, avant frais réseau/taxes/marge
-
-      const SHIFT_FRACTION = 0.30;   // part de la consommation quotidienne qu'une batterie peut déplacer
-      const ROUND_TRIP_EFF = 0.90;   // rendement aller-retour typique d'un BESS
-      const avgDailySpread = dailyArbitrageSpread(seconds, prices, SHIFT_FRACTION); // €/MWh
-      const dailyShiftableMWh = (conso * SHIFT_FRACTION / 365) / 1000;
-      const annualBessBenefit = dailyShiftableMWh * avgDailySpread * ROUND_TRIP_EFF * 365; // €
-      const costBess = Math.max(0, costVariable - annualBessBenefit);
-
-      let solarValue = 0;
-      if(simSolarOn && kwc > 0 && solarData.solar){
-        const SOLAR_YIELD = 950; // kWh par kWc installé et par an, hypothèse Belgique
-        const annualProdMWh = (kwc * SOLAR_YIELD) / 1000;
-        const aligned = alignSeries(seconds, prices, solarData.unix_seconds, solarData.solar);
-        const totalGen = aligned.b.reduce((a,v)=>a+v,0);
-        if(totalGen > 0){
-          const weightedSum = aligned.a.reduce((sum,p,i)=> sum + p*aligned.b[i], 0);
-          const capturePrice = weightedSum/totalGen; // €/MWh
-          solarValue = annualProdMWh * capturePrice;
-        }
-      }
-
-      const totalSavings = (costCurrent - costBess) + solarValue;
-
-      document.getElementById('simCostCurrent').textContent = fmtEUR(costCurrent, 0) + ' € / an';
-      document.getElementById('simCostVariable').textContent = fmtEUR(costVariable, 0) + ' € / an';
-      document.getElementById('simCostBess').textContent = fmtEUR(costBess, 0) + ' € / an';
-      if(simSolarOn){
-        document.getElementById('simSolarRow').style.display = 'flex';
-        document.getElementById('simSolarValue').textContent = '+' + fmtEUR(solarValue, 0) + ' €';
-      } else {
-        document.getElementById('simSolarRow').style.display = 'none';
-      }
-      document.getElementById('simSavings').textContent = fmtEUR(totalSavings, 0) + ' € / an';
-
-      document.getElementById('simLoading').style.display = 'none';
-      document.getElementById('simResultWrap').style.display = 'block';
-
-    }catch(e){
-      console.error(e);
-      document.getElementById('simLoading').style.display = 'none';
-      showError("Le calcul a échoué (API indisponible). Réessaie dans quelques instants. (" + e.message + ")");
-    }
-  });
-
-  // Point d'ancrage pour le formulaire Webflow : appeler cette fonction au moment
-  // où le visiteur valide le formulaire (nom + email) pour révéler tout le contenu
-  // verrouillé de la page (simulateur + analyse historique).
-  // Exemple : window.unlockGatedContent();
-  window.unlockGatedContent = function(){
-    document.querySelectorAll('.gated-content').forEach(el=>{
-      el.style.filter = 'none';
-      el.style.pointerEvents = 'auto';
-    });
-    document.querySelectorAll('.gate-overlay').forEach(el=>{ el.style.display = 'none'; });
-    try{ localStorage.setItem('wg_emm_unlocked', '1'); }catch(e){}
+  // =====================================================================
+  //  État de la page
+  // =====================================================================
+  const state = {
+    period: {kind:'days', days:30},
+    heroGran: 'day',
+    heroRef: null        // null = en direct (aujourd'hui) ; sinon jour de fin de la plage choisie
   };
 
-  // Boutons de démonstration en attendant le vrai formulaire Webflow (délégation :
-  // couvre le simulateur et les graphes verrouillés de l'analyse historique)
-  document.addEventListener('click', (e)=>{
-    if(e.target.closest('.gate-unlock-btn')) window.unlockGatedContent();
+  function periodRange(sel){
+    const yest = addDays(todayStr(), -1);
+    if(sel.kind === 'range') return {start: sel.start, end: sel.end};
+    if(sel.kind === 'ytd'){
+      const jan1 = todayStr().slice(0, 4) + '-01-01';
+      return {start: jan1 <= yest ? jan1 : addDays(yest, -6), end: yest};
+    }
+    return {start: addDays(yest, -(sel.days - 1)), end: yest};
+  }
+
+  // ---------- héros ----------
+  let heroToken = 0;
+  async function loadHero(){
+    const tk = ++heroToken;
+    const gran = state.heroGran;
+    let ref = state.heroRef || todayStr();
+    const live = !state.heroRef;
+    $('hero').classList.add('is-loading');
+    try{
+      let s = await getSeries('price', gran === 'day' ? ref : addDays(ref, gran === 'week' ? -6 : -29), ref);
+      if(tk !== heroToken) return;
+      if(gran === 'day' && s.t.length < 4){ // prix du jour pas encore publiés : on recule d'un jour
+        ref = addDays(ref, -1);
+        s = await getSeries('price', ref, ref);
+        if(tk !== heroToken) return;
+      }
+      if(!s.t.length) throw new Error('Aucune donnée pour cette période');
+
+      const sum = summarize(s);
+      const nowT = Date.now() / 1000;
+      const isToday = ref === todayStr();
+      let points, headline, label, foot;
+
+      if(gran === 'day'){
+        points = s.t.map((t, i) => ({t, v:s.v[i]}));
+        if(live && isToday){
+          let cur = points[0];
+          points.forEach(p => { if(p.t <= nowT) cur = p; });
+          headline = cur.v;
+          label = 'Prix spot maintenant · ' + fmtTime(cur.t) + ' à ' + fmtTime(cur.t + 900);
+        } else {
+          headline = sum.avg;
+          label = 'Prix moyen du ' + fmtDay(ref, {day:'numeric', month:'long', year:'numeric'});
+        }
+        foot = fmtDay(ref, {weekday:'long', day:'numeric', month:'long', year:'numeric'}) + ' · prix day-ahead par quart d\'heure, heure belge';
+      } else {
+        const days = byDay(s);
+        points = days.map(d => ({t: s.t[d.from], day: d.key, v: d.avg}));
+        headline = sum.avg;
+        const nb = gran === 'week' ? 7 : 30;
+        label = live ? `Prix moyen · ${nb} derniers jours` : `Prix moyen · ${nb} jours jusqu'au ${fmtDay(ref, {day:'numeric', month:'short'})}`;
+        foot = fmtDay(days[0].key, {day:'numeric', month:'short'}) + ' au ' + fmtDay(days[days.length - 1].key, {day:'numeric', month:'short', year:'numeric'}) +
+          ' · moyenne par jour, minimum et maximum au quart d\'heure';
+      }
+
+      draw('hero', () => renderHeroChart(points, gran, live && isToday && gran === 'day' ? nowT : null));
+      $('heroLabel').textContent = label;
+      const hv = $('heroCurrentPrice');
+      hv.innerHTML = fmtEUR(headline) + '<span>€/MWh</span>';
+      hv.classList.toggle('neg', headline < 0);
+      $('heroMin').textContent = fmtEUR(sum.min);
+      $('heroMax').textContent = fmtEUR(sum.max);
+      $('heroAvg').textContent = fmtEUR(sum.avg);
+      $('heroNeg').textContent = fmtHours(sum.negHours) + ' h';
+      $('heroDateLabel').textContent = foot;
+      const now = new Date();
+      $('lastUpdate').textContent = 'Actualisé le ' + now.toLocaleDateString('fr-BE', {timeZone:TZ, day:'numeric', month:'long'}) +
+        ' à ' + now.toLocaleTimeString('fr-BE', {timeZone:TZ, hour:'2-digit', minute:'2-digit'});
+      clearError('hero');
+    }catch(e){
+      if(tk === heroToken) reportError('hero', e, loadHero);
+    }finally{
+      if(tk === heroToken) $('hero').classList.remove('is-loading');
+    }
+  }
+
+  // ---------- période : KPI, tendance, histogramme ----------
+  let periodToken = 0;
+  async function loadPeriod(){
+    const tk = ++periodToken;
+    const {start, end} = periodRange(state.period);
+    $('kpiGrid').classList.add('is-loading');
+    $('trendRangeLabel').textContent = fmtDay(start, {day:'numeric', month:'short', year:'numeric'}) + ' au ' + fmtDay(end, {day:'numeric', month:'short', year:'numeric'});
+    try{
+      const [price, solar] = await Promise.all([
+        getSeries('price', start, end),
+        getSeries('solar', start, end).catch(e => { console.warn('[EMM] solaire indisponible', e); return null; })
+      ]);
+      if(tk !== periodToken) return;
+      if(!price.t.length) throw new Error('Aucune donnée pour cette période');
+
+      const sum = summarize(price);
+      const days = byDay(price);
+      const avgSpread = days.reduce((a, d) => a + (d.max - d.min), 0) / days.length;
+      $('kpiAvg').innerHTML = fmtEUR(sum.avg) + ' <small>€/MWh</small>';
+      $('kpiNegHours').innerHTML = fmtHours(sum.negHours) + ' <small>h</small>';
+      $('kpiSpread').innerHTML = fmtEUR(avgSpread) + ' <small>€/MWh</small>';
+      const sm = solarMetrics(price, solar);
+      if(sm){
+        $('kpiCapture').innerHTML = fmtEUR(sm.capture) + ' <small>€/MWh</small>';
+        $('kpiCurtailment').innerHTML = (sm.curtailment >= 0.05 ? '+' : '') + fmtEUR(sm.curtailment) + ' <small>€/MWh</small>';
+      } else {
+        $('kpiCapture').textContent = 'n/d';
+        $('kpiCurtailment').textContent = 'n/d';
+      }
+      draw('trend', () => renderTrendChart(days));
+      draw('hist', () => renderHistogram(days));
+      clearError('period');
+    }catch(e){
+      if(tk !== periodToken) return;
+      $('trendLoading').style.display = 'block';
+      $('trendLoading').textContent = 'Données indisponibles pour le moment.';
+      $('trendChart').style.display = 'none';
+      reportError('period', e, loadPeriod);
+    }finally{
+      if(tk === periodToken) $('kpiGrid').classList.remove('is-loading');
+    }
+  }
+
+  function syncHeroToPeriod(){
+    const {end} = periodRange(state.period);
+    state.heroRef = end >= addDays(todayStr(), -1) ? null : end;
+    loadHero();
+  }
+
+  // ---------- contrôles de période ----------
+  function setPressed(selector, active){
+    document.querySelectorAll(selector).forEach(b => b.setAttribute('aria-pressed', b === active ? 'true' : 'false'));
+  }
+  $('periodControls').addEventListener('click', e => {
+    const btn = e.target.closest('.period-btn');
+    if(!btn) return;
+    setPressed('.period-btn', btn);
+    $('customRange').classList.remove('active');
+    $('rangeMsg').textContent = '';
+    state.period = btn.dataset.days === 'ytd' ? {kind:'ytd'} : {kind:'days', days:parseInt(btn.dataset.days, 10)};
+    loadPeriod();
+    syncHeroToPeriod();
   });
 
-  // Un visiteur qui a déjà débloqué le contenu reste débloqué à son retour
-  try{
-    if(localStorage.getItem('wg_emm_unlocked') === '1') window.unlockGatedContent();
-  }catch(e){}
+  const dateFromEl = $('dateFrom'), dateToEl = $('dateTo');
+  function initDateInputs(){
+    const yest = addDays(todayStr(), -1);
+    dateToEl.value = yest;
+    dateFromEl.value = addDays(yest, -29);
+    dateFromEl.max = yest; dateToEl.max = yest;
+    dateFromEl.min = '2015-01-01'; dateToEl.min = '2015-01-01';
+  }
+  initDateInputs();
 
-  // ---------- graphes mensuels (prix négatifs + moyenne) et fenêtre glissante 30j ----------
-  const monthYearSelect = document.getElementById('monthYearSelect');
-  const currentYearNow = new Date().getUTCFullYear();
-  for(let y = currentYearNow; y >= currentYearNow - 4; y--){
+  $('applyRange').addEventListener('click', () => {
+    const msg = $('rangeMsg');
+    const s = dateFromEl.value, eDate = dateToEl.value;
+    if(!s || !eDate){ msg.textContent = 'Choisissez une date de début et une date de fin.'; return; }
+    if(s > eDate){ msg.textContent = 'La date de début doit précéder la date de fin.'; return; }
+    if(eDate > addDays(todayStr(), -1)){ msg.textContent = "La date de fin ne peut pas dépasser hier."; return; }
+    msg.textContent = '';
+    setPressed('.period-btn', null);
+    $('customRange').classList.add('active');
+    state.period = {kind:'range', start:s, end:eDate};
+    loadPeriod();
+    syncHeroToPeriod();
+  });
+
+  $('heroToggle').addEventListener('click', e => {
+    const btn = e.target.closest('button');
+    if(!btn) return;
+    setPressed('#heroToggle button', btn);
+    state.heroGran = btn.dataset.gran;
+    loadHero();
+  });
+
+  // ---------- graphe mensuel ----------
+  const monthYearSelect = $('monthYearSelect');
+  const currentYear = +todayStr().slice(0, 4);
+  for(let y = currentYear; y >= currentYear - 4; y--){
     const opt = document.createElement('option');
     opt.value = y; opt.textContent = y;
     monthYearSelect.appendChild(opt);
   }
-
-  let monthRequestId = 0; // écarte les réponses d'une requête devenue obsolète (changement d'année rapide)
-  async function loadMonthChartForYear(year){
-    const requestId = ++monthRequestId;
-    monthYearSelect.disabled = true;
-    document.getElementById('monthLoading').style.display = 'block';
-    document.getElementById('monthLoading').textContent = 'Chargement…';
-    document.getElementById('monthChart').style.display = 'none';
+  let monthToken = 0;
+  async function loadMonthChart(){
+    const tk = ++monthToken;
+    const year = +monthYearSelect.value;
+    $('monthLoading').style.display = 'block';
+    $('monthLoading').textContent = 'Chargement…';
+    $('monthChart').style.display = 'none';
     try{
-      const yearNum = parseInt(year, 10);
-      const start = new Date(Date.UTC(yearNum, 0, 1));
-      const todayUTC = new Date();
-      const end = yearNum === currentYearNow
-        ? new Date(todayUTC.getTime() - 86400000)
-        : new Date(Date.UTC(yearNum, 11, 31));
-      const priceData = await fetchPrice(fmtDate(start), fmtDate(end));
-      if(requestId !== monthRequestId) return; // une sélection plus récente a pris le relais
-      const monthStats = computeMonthStats(priceData.unix_seconds, priceData.price);
-      renderMonthChart(monthStats);
+      const end = year === currentYear ? addDays(todayStr(), -1) : year + '-12-31';
+      const s = await getSeries('price', year + '-01-01', end);
+      if(tk !== monthToken) return;
+      const months = byMonth(s);
+      draw('month', () => renderMonthChart(months));
+      clearError('month');
     }catch(e){
-      console.error(e);
-      if(requestId !== monthRequestId) return;
-      document.getElementById('monthLoading').style.display = 'block';
-      document.getElementById('monthLoading').textContent = 'Données indisponibles pour cette année.';
-    }finally{
-      if(requestId === monthRequestId) monthYearSelect.disabled = false;
+      if(tk !== monthToken) return;
+      $('monthLoading').textContent = 'Données indisponibles pour cette année.';
+      reportError('month', e, loadMonthChart);
     }
   }
+  monthYearSelect.addEventListener('change', loadMonthChart);
 
-  monthYearSelect.addEventListener('change', ()=> loadMonthChartForYear(monthYearSelect.value));
-
+  // ---------- fenêtre glissante ----------
   async function loadRollingChart(){
     try{
-      const end = new Date(Date.now() - 86400000);
-      const start = new Date(end.getTime() - 394*86400000); // 12 mois + marge pour la moyenne mobile
-      const priceData = await fetchPrice(fmtDate(start), fmtDate(end));
-      const dayStats = groupByDay(priceData.unix_seconds, priceData.price);
-      const rolled = rollingStats(dayStats, 30).slice(29); // masque les 30 premiers jours, moyenne non stabilisée
-      renderRollingChart(rolled.length >= 2 ? rolled : dayStats);
+      const end = addDays(todayStr(), -1);
+      const s = await getSeries('price', addDays(end, -394), end); // 12 mois + 30 jours d'amorce
+      const rolled = rollingStats(byDay(s), 30);
+      draw('rolling', () => renderRollingChart(rolled));
+      clearError('rolling');
     }catch(e){
-      console.error(e);
-      document.getElementById('rollingLoading').textContent = 'Données indisponibles pour le moment.';
+      $('rollingLoading').textContent = 'Données indisponibles pour le moment.';
+      reportError('rolling', e, loadRollingChart);
     }
   }
 
-  loadMonthChartForYear(currentYearNow);
-  loadRollingChart();
+  // Les graphes du bas de page ne se chargent qu'à l'approche du défilement :
+  // moins de requêtes au chargement initial.
+  // Filet de sécurité : chargement différé de quelques secondes même sans défilement.
+  function whenVisible(elm, fn, fallbackMs){
+    let done = false;
+    const run = () => { if(done) return; done = true; if(io) io.disconnect(); fn(); };
+    const io = 'IntersectionObserver' in window ? new IntersectionObserver(entries => {
+      if(entries.some(en => en.isIntersecting || en.boundingClientRect.top < 0)) run();
+    }, {rootMargin:'400px'}) : null;
+    if(io) io.observe(elm); else run();
+    setTimeout(run, fallbackMs || 4000);
+  }
 
-  // ---------- analyse historique multi-années ----------
-  const HISTORY_YEARS_BACK = 4; // années précédentes + année en cours = 5 ans, comme chez Perpetum
-  let historyLoaded = false;
-
-  document.getElementById('historyLoadBtn').addEventListener('click', async ()=>{
-    if(historyLoaded) return;
-    const btn = document.getElementById('historyLoadBtn');
-    const status = document.getElementById('historyStatus');
-    btn.disabled = true;
-    btn.style.opacity = '0.6';
-    status.textContent = 'Chargement des données historiques…';
-
-    const years = [];
-    for(let y = currentYearNow - HISTORY_YEARS_BACK; y <= currentYearNow; y++) years.push(y);
-
-    const results = [];
-    for(const y of years){
-      try{
-        const start = new Date(Date.UTC(y, 0, 1));
-        const end = y === currentYearNow ? new Date(Date.now() - 86400000) : new Date(Date.UTC(y, 11, 31));
-        const priceData = await fetchPrice(fmtDate(start), fmtDate(end));
-        const stats = computeYearStats(priceData.unix_seconds, priceData.price);
-        if(stats) results.push({ year: y, ...stats });
-      }catch(e){
-        console.error('Année ' + y + ' indisponible', e);
-      }
-    }
-
-    if(results.length < 2){
-      status.textContent = "Données historiques indisponibles pour le moment. Réessaie dans quelques instants.";
-      btn.disabled = false;
-      btn.style.opacity = '1';
-      return;
-    }
-
-    renderYearBars('histYearAvgChart', results.map(r=>({year:r.year, value:r.avgPrice})), '#E8871E', v=>fmtEUR(v,0));
-    renderYearBars('histYearSpreadChart', results.map(r=>({year:r.year, value:r.avgDailySpread})), '#1F8A4C', v=>fmtEUR(v,0));
-    renderYearBars('histYearNegChart', results.map(r=>({year:r.year, value:r.totalNegHours})), '#D64545', v=>Math.round(v));
-    renderYearBars('histYearNegPriceChart', results.map(r=>({year:r.year, value:r.avgNegPrice})), '#D64545', v=>fmtEUR(v,0));
-
-    document.getElementById('historyGrid').style.display = 'grid';
-    status.textContent = results.length + ' années chargées (' + results[0].year + ' – ' + results[results.length-1].year + ').';
-    btn.style.display = 'none';
-    historyLoaded = true;
+  // ---------- simulateur ----------
+  let simSolarOn = false;
+  document.querySelectorAll('.toggle-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      setPressed('.toggle-btn', btn);
+      simSolarOn = btn.dataset.solar === 'oui';
+      $('simKwcField').hidden = !simSolarOn;
+    });
   });
 
+  // moyenne des prix les plus bas / les plus hauts de chaque jour (batterie qui cycle une fois par jour)
+  function dailyLowHigh(s, fraction){
+    let lo = 0, hi = 0, count = 0;
+    byDay(s).forEach(d => {
+      const arr = s.v.slice(d.from, d.to);
+      if(arr.length < 8) return;
+      arr.sort((a, b) => a - b);
+      const n = Math.max(1, Math.round(arr.length * fraction));
+      lo += arr.slice(0, n).reduce((a, b) => a + b, 0) / n;
+      hi += arr.slice(-n).reduce((a, b) => a + b, 0) / n;
+      count++;
+    });
+    return count ? {lo: lo / count, hi: hi / count} : {lo: 0, hi: 0};
+  }
+
+  $('simCalcBtn').addEventListener('click', async () => {
+    const conso = parseFloat($('simConso').value) || 0;
+    const prixActuel = parseFloat(String($('simPrix').value).replace(',', '.')) || 0;
+    const kwc = simSolarOn ? (parseFloat($('simKwc').value) || 0) : 0;
+    const msg = $('simMsg');
+    if(conso <= 0 || prixActuel <= 0){ msg.textContent = 'Renseignez une consommation et un prix valides.'; return; }
+    if(prixActuel > 1){ msg.textContent = 'Le prix doit être exprimé en €/kWh (par exemple 0,12).'; return; }
+    msg.textContent = '';
+    const btn = $('simCalcBtn');
+    btn.disabled = true;
+    $('simLoading').hidden = false;
+    $('simResultWrap').hidden = true;
+    try{
+      const end = addDays(todayStr(), -1), start = addDays(end, -364);
+      const [price, solar] = await Promise.all([
+        getSeries('price', start, end),
+        simSolarOn ? getSeries('solar', start, end).catch(() => null) : Promise.resolve(null)
+      ]);
+      const sum = summarize(price);
+      const SUPPLIER_MARGIN = 15;    // €/MWh, marge fournisseur typique d'un contrat dynamique
+      const SHIFT_FRACTION = 0.30;   // part de la consommation quotidienne déplacée par la batterie
+      const ROUND_TRIP_EFF = 0.90;   // rendement aller-retour d'une batterie
+      const SOLAR_YIELD = 950;       // kWh par kWc et par an en Belgique
+
+      const consoMWh = conso / 1000;
+      const costCurrent = conso * prixActuel;
+      const costVariable = consoMWh * (sum.avg + SUPPLIER_MARGIN);
+      // énergie déplacée : achetée aux heures basses (pertes comprises) au lieu des heures hautes
+      const lh = dailyLowHigh(price, SHIFT_FRACTION);
+      const bessGain = consoMWh * SHIFT_FRACTION * (lh.hi - lh.lo / ROUND_TRIP_EFF);
+      const costBess = Math.max(0, costVariable - Math.max(0, bessGain));
+
+      $('simCostCurrent').textContent = fmtEUR(costCurrent, 0) + ' € / an';
+      $('simCostVariable').textContent = fmtEUR(costVariable, 0) + ' € / an';
+      $('simCostBess').textContent = fmtEUR(costBess, 0) + ' € / an';
+      const savings = costCurrent - costBess;
+      $('simSavings').textContent = (savings >= 0 ? '' : '−') + fmtEUR(Math.abs(savings), 0) + ' € / an';
+
+      const sm = simSolarOn && kwc > 0 ? solarMetrics(price, solar) : null;
+      $('simSolarRow').hidden = !sm;
+      if(sm) $('simSolarValue').textContent = fmtEUR(kwc * SOLAR_YIELD / 1000 * sm.capture, 0) + ' € / an';
+
+      $('simResultWrap').hidden = false;
+      clearError('sim');
+    }catch(e){
+      reportError('sim', e, null);
+    }finally{
+      btn.disabled = false;
+      $('simLoading').hidden = true;
+    }
+  });
+
+  // ---------- contenu verrouillé ----------
+  // Point d'ancrage pour le formulaire Webflow : appeler window.unlockGatedContent()
+  // quand le visiteur valide le formulaire (nom + email).
+  window.unlockGatedContent = function(){
+    document.querySelectorAll('.gated-content').forEach(n => { n.style.filter = 'none'; n.style.pointerEvents = 'auto'; n.style.userSelect = 'auto'; });
+    document.querySelectorAll('.gate-overlay').forEach(n => { n.style.display = 'none'; });
+    try{ localStorage.setItem('wg_emm_unlocked', '1'); }catch(e){}
+    redraws.forEach(fn => fn());
+  };
+  // Boutons de démonstration, à remplacer par l'ouverture du formulaire Webflow
+  document.addEventListener('click', e => {
+    if(e.target.closest('.gate-unlock-btn')) window.unlockGatedContent();
+  });
+  try{ if(localStorage.getItem('wg_emm_unlocked') === '1') window.unlockGatedContent(); }catch(e){}
+
+  // ---------- analyse historique ----------
+  const HISTORY_YEARS = 5;
+  $('historyLoadBtn').addEventListener('click', async () => {
+    const btn = $('historyLoadBtn'), status = $('historyStatus');
+    btn.disabled = true;
+    status.textContent = 'Chargement des données historiques…';
+    const results = [];
+    const yest = addDays(todayStr(), -1);
+    for(let y = currentYear - HISTORY_YEARS + 1; y <= currentYear; y++){
+      try{
+        const s = await getSeries('price', y + '-01-01', y === currentYear ? yest : y + '-12-31');
+        const sum = summarize(s);
+        if(!sum) continue;
+        const days = byDay(s);
+        results.push({
+          year: y, partial: y === currentYear,
+          avg: sum.avg, negHours: sum.negHours, negAvg: sum.negAvg,
+          spread: days.reduce((a, d) => a + (d.max - d.min), 0) / days.length
+        });
+        status.textContent = 'Chargement des données historiques… (' + results.length + '/' + HISTORY_YEARS + ')';
+      }catch(e){
+        console.error('[EMM] année ' + y + ' indisponible', e);
+      }
+    }
+    if(results.length < 2){
+      status.textContent = 'Données historiques indisponibles pour le moment. Réessayez dans quelques instants.';
+      btn.disabled = false;
+      return;
+    }
+    $('historyGrid').hidden = false;
+    draw('hy1', () => renderYearBars('histYearAvgChart', results.map(r => ({year:r.year, partial:r.partial, value:r.avg})), '#E8871E', v => fmtEUR(v, 0), '€/MWh'));
+    draw('hy2', () => renderYearBars('histYearSpreadChart', results.map(r => ({year:r.year, partial:r.partial, value:r.spread})), '#1F8A4C', v => fmtEUR(v, 0), '€/MWh'));
+    draw('hy3', () => renderYearBars('histYearNegChart', results.map(r => ({year:r.year, partial:r.partial, value:r.negHours})), '#D64545', v => Math.round(v).toLocaleString('fr-BE'), 'h'));
+    draw('hy4', () => renderYearBars('histYearNegPriceChart', results.map(r => ({year:r.year, partial:r.partial, value:r.negAvg})), '#D64545', v => fmtEUR(v, 0), '€/MWh'));
+    status.textContent = results.length + ' années chargées (' + results[0].year + ' à ' + results[results.length - 1].year + ', * année en cours).';
+    btn.hidden = true;
+  });
+
+  // ---------- rafraîchissement en direct ----------
+  // Chaque minute : le prix "maintenant" avance au quart d'heure suivant (sans requête).
+  // Au changement de jour : on vide le cache du mois en cours et on recharge.
+  let loadedDay = todayStr();
+  setInterval(() => {
+    if(document.hidden) return;
+    if(todayStr() !== loadedDay){
+      loadedDay = todayStr();
+      [...chunkCache.keys()].forEach(k => { if(!/end=\d{4}-\d{2}-01$/.test(k)) chunkCache.delete(k); });
+      initDateInputs();
+      loadHero();
+      if(state.period.kind !== 'range') loadPeriod();
+    } else if(!state.heroRef && state.heroGran === 'day'){
+      loadHero();
+    }
+  }, 60000);
+
+  // ---------- démarrage ----------
   loadHero();
-  loadPeriod(30, true); // true = ne pas recaler le bloc "Prix day-ahead" sur hier au chargement initial
+  loadPeriod();
+  whenVisible($('monthPanel'), loadMonthChart, 3000);
+  whenVisible($('rollingPanel'), loadRollingChart, 5000);
 
 })();
 </script>
